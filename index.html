@@ -710,6 +710,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else
 addEventListener('pagehide',save);
 addEventListener('resize',()=>{resize();if(BF)bossResize();wake()});
 
+for(const k of ['yen','run','life'])if(!isFinite(S[k]))S[k]=0;
 S.own=P.map((_,i)=>S.own[i]||0);S.upg=P.map((_,i)=>S.upg[i]||0);S.boss=B0.map((_,i)=>S.boss[i]||0);
 if(!Array.isArray(S.mastered))S.mastered=[];if(S.boss[B0.length-1]&&!S.mastered.includes(S.city)){S.mastered.push(S.city);if(S.next===S.city&&S.city+1<CITY.length)S.next=S.city+1}applyCity();
 if(S.knife>kCap()){let r=0;while(S.knife>kCap()){S.knife--;r+=kCost(S.knife)}S.yen+=r;setTimeout(()=>toast(tx(['Messer über der neuen Grenze: ','Knife above new cap: '])+fmt(r)+tx([' ¥ erstattet',' ¥ refunded'])),1500)}
