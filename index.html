@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Sushi Imperium</title>
+<meta name="claude:search" content="Sushi Imperium ist ein gemütliches Idle- und Clicker-Spiel: Man baut einen Sushi-Laden vom Imbissstand zur Weltmarke aus, stellt Personal ein, schaltet Rezepte frei und macht hungrige Boss-Gäste durch schnelles Tippen satt. Gezeichnet auf Canvas mit Holztresen und Sushi-Querschnitten, für Handy und Laptop.">
 <meta name="description" content="Sushi Imperium: ein gemütliches Idle-Spiel. Vom kleinen Imbissstand zur weltweiten Sushi-Marke.">
 <meta name="theme-color" content="#d2412c">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -599,7 +600,7 @@ addEventListener('resize',()=>{resize();if(BF)bossResize()});
 applyTheme();document.documentElement.lang=S.lang;
 resize();catchUp(true);checkAch();render();requestAnimationFrame(frame);
 if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete rollCache[k]});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+try{if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 window.__S=()=>S;
 </script>
 </body>
