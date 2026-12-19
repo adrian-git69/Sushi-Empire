@@ -1,0 +1,11 @@
+# Sushi Imperium
+
+Ein gemütliches Idle-Spiel im Stil von Sushi Studio: vom kleinen Imbissstand bis zur weltweiten Sushi-Marke.
+
+- **Idle:** Personal und Geräte produzieren automatisch, auch offline (bis zu 12 Stunden).
+- **Rezepte:** Kappa Maki bis Kaiseki-Menü, jedes erhöht den Wert aller Teller.
+- **Gäste-Bosse:** An schweren Stellen kommen besonders hungrige Gäste. Mach sie in 30 Sekunden durch schnelles Tippen satt, um die nächste Ausbaustufe freizuschalten.
+- **Michelin-Sterne:** Laden verkaufen, neu anfangen und dauerhafte Boni sammeln.
+- Goldene Teller, 24 Erfolge, Deutsch/Englisch, Hell/Dunkel, installierbar als App (PWA).
+
+Spielen: `index.html` im Browser öffnen. Eine Datei, keine Abhängigkeiten. Der Spielstand liegt im Browser (localStorage).
