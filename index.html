@@ -144,7 +144,7 @@ const P=[ // [de,en,Grundpreis,¥/s,de-Beschreibung,en-Beschreibung]
 ];
 // Balance: höhere Stufen werden zusätzlich teurer (1,25 je Stufe), damit ein Durchgang länger dauert
 const TIER_SC=1.25;P.forEach((p,i)=>{p[2]=+(p[2]*TIER_SC**i).toPrecision(2)});
-const STAGES=[['Imbissstand','Food stall'],['Kleiner Laden','Small shop'],['Sushi-Bar','Sushi bar'],['Kaiten-Restaurant','Kaiten restaurant'],['Beliebtes Restaurant','Popular restaurant'],['Moderne Küche','Modern kitchen'],['Zwei Filialen','Two branches'],['Manufaktur','Manufacturer'],['Kette','Chain'],['Marke','Brand'],['Weltmarke','Global brand'],['Akademie','Academy'],['Reederei','Shipping line'],['Kreuzfahrt','Cruise line'],['Imperium','Empire']];
+const STAGES=[['Imbissstand','Food stall'],['Imbissstand','Food stall'],['Kleiner Laden','Small shop'],['Sushi-Bar','Sushi bar'],['Kaiten-Restaurant','Kaiten restaurant'],['Beliebtes Restaurant','Popular restaurant'],['Moderne Küche','Modern kitchen'],['Zwei Filialen','Two branches'],['Manufaktur','Manufacturer'],['Kette','Chain'],['Marke','Brand'],['Weltmarke','Global brand'],['Akademie','Academy'],['Reederei','Shipping line'],['Kreuzfahrt','Cruise line'],['Imperium','Empire']];
 // Rezepte: [Name, Preis, Multiplikator, Optik]
 const R=[
  ['Kappa Maki',0,1,{o:'nori',f:[['cuc',0,0,1]]}],
@@ -866,7 +866,7 @@ const elc={};const E=id=>elc[id]||(elc[id]=$(id));
 function refresh(){
  setT(E('yen'),fmt(S.yen)+' ¥');
  setT(E('yps'),fmt(yps(),1)+' ¥/s'+(S.stars?' · ★ '+S.stars:''));
- let st=0;S.own.forEach((n,i)=>{if(n)st=i});setT(E('stage'),tx(STAGES[st])+' · '+tx(C().n));
+ let st=0;S.own.forEach((n,i)=>{if(n)st=i});setT(E('stage'),tx(STAGES[Math.min(st,STAGES.length-1)])+' · '+tx(C().n));
  const r=rush()>1,re=E('rush');if(re.style.display!==(r?'block':'none'))re.style.display=r?'block':'none';if(r)re.textContent=tx(['Ansturm ×','Rush ×'])+rushX+' · '+Math.ceil((rushUntil-performance.now())/1000)+' s';
  const UL=upgList();
  for(const t of E('tabs').children)t.classList.toggle('alert',t.dataset.id==='boss'&&B.some((_,b)=>!S.boss[b]&&bossOpen(b))||t.dataset.id==='pres'&&(starGain()>=1&&S.pres===0||tab!=='pres'&&starsFree()>0&&(heirOwned()<HEIR.length&&starsFree()>=drawCost()||Object.keys(S.heir).some(i=>hL(i)<HEIR[i][6]&&starsFree()>=upCost(hL(i)))))||t.dataset.id==='ing'&&tab!=='ing'&&Object.keys(ING).some(k=>inRoll(k)&&iL(k)<ING_MAX&&S.zp>=ingCost(iL(k)))||t.dataset.id==='upg'&&tab!=='upg'&&UL.some(u=>S.yen>=u.cost));
@@ -903,14 +903,19 @@ function catchUp(show){
 }
 let lastF=performance.now(),acc=0,saveAcc=0;
 function frame(now){
+ let busy=true;
+ try{busy=frameBody(now)}catch(e){console.error(e)}
+ // Im Leerlauf nur ~5× pro Sekunde aufwachen statt 60×
+ if(busy)requestAnimationFrame(frame);else{sleeping=true;sleepT=setTimeout(wake,200)}
+}
+function frameBody(now){
  const dt=Math.min(.1,(now-lastF)/1000);lastF=now;
  const g=(Date.now()-S.last)/1000;
  if(g>2)catchUp(true);else{earn(yps()*g);S.last=Date.now()}
  let busy=true;if(BF)bossFrame(dt,now);else if(MG)mgFrame(dt,now);else busy=drawScene(dt,now)!==false;
  acc+=dt;if(acc>.25){acc=0;refresh()}
  saveAcc+=dt;if(saveAcc>5){saveAcc=0;checkAch();save()}
- // Im Leerlauf nur ~5× pro Sekunde aufwachen statt 60×
- if(busy)requestAnimationFrame(frame);else{sleeping=true;sleepT=setTimeout(wake,200)}
+ return busy;
 }
 let sleeping=false,sleepT=0;
 function wake(){if(!sleeping)return;sleeping=false;clearTimeout(sleepT);requestAnimationFrame(frame)}
@@ -929,7 +934,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=13,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=14,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
