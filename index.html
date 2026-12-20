@@ -187,7 +187,7 @@ const CITY=[
 const C=()=>CITY[S.city]||CITY[0];
 const cityOpen=i=>i===0||S.mastered.includes(i-1);
 const masterMult=()=>1+.25*S.mastered.length;
-function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*C().boss)},i===B0.length-1?C().fb:{}));woodBg=null}
+function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*C().boss*(i===B0.length-1?4:1.5)**S.city)},i===B0.length-1?C().fb:{}));woodBg=null}
 const BOSS_T=30;
 const kCost=L=>2e5*5**L*TIER_SC**(5.5+L/2);
 // Messer-Obergrenze steigt mit jedem besiegten Boss, damit Bosse nicht durch Sparen trivial werden
@@ -320,8 +320,9 @@ const pCost=(i,n=1)=>{const r=GROW,c=P[i][2]*r**S.own[i];return c*(r**n-1)/(r-1)
 function maxBuy(i){const r=GROW,c=P[i][2]*r**S.own[i];return Math.max(0,Math.floor(Math.log(S.yen*(r-1)/c+1)/Math.log(r)))}
 const pVis=i=>i===0||S.own[i]>0||S.own[i-1]>0||S.run>=P[i][2]*.3;
 const bossOpen=b=>S.run>=.4*P[B[b].gate][2]&&(b===0||S.boss[b-1]);
-const starsFor=life=>Math.floor(Math.sqrt(life/1e12));
-const starGain=()=>Math.max(0,starsFor(S.life)-S.stars);
+// Sterne pro Laden: wächst mit den Stellen des Verdiensts, nicht linear (verhindert das Hochschaukeln)
+const starsFor=run=>Math.floor(.4*Math.max(0,Math.log10(Math.max(1,run))-10)**2);
+const starGain=()=>starsFor(S.run);
 function earn(v){S.yen+=v;S.run+=v;S.life+=v}
 
 /* ================= Zeichnen: Sushi ================= */
@@ -424,7 +425,7 @@ function hitGold(){
  S.gold++;addZP(1);const g=gold;gold=null;nextGold=performance.now()+goldGap();
  const roll=Math.random();
  if(roll<.45){startRandomMG();return}
- if(roll<.75){const rs=rushDur();rushX=7;rushUntil=performance.now()+rs*1000;toast(tx(['Goldener Teller! Ansturm: ×7 für ','Golden plate! Rush: ×7 for '])+rs+' s');addFloat(g.x,g.y,'×7!','#ffd65c')}
+ if(roll<.75){const rs=rushDur();rushX=7;rushUntil=performance.now()+rs*1000;nextGold=rushUntil+goldGap();toast(tx(['Goldener Teller! Ansturm: ×7 für ','Golden plate! Rush: ×7 for '])+rs+' s');addFloat(g.x,g.y,'×7!','#ffd65c')}
  else{const v=Math.max(50,yps(false)*600*(1+.15*hL(9))*(1+.25*act('cream')));earn(v);toast(tx(['Goldener Teller! +','Golden plate! +'])+fmt(v)+' ¥');addFloat(g.x,g.y,'+'+fmt(v)+' ¥','#ffd65c')}
 }
 let lastKey='';
@@ -432,7 +433,7 @@ function drawScene(dt,now){
  if(!W)return;
  // Nur neu zeichnen, wenn sich etwas bewegt oder geändert hat (spart Akku)
  const key=S.rec+'|'+W+'|'+H+'|'+S.lang+'|'+JSON.stringify(S.ing);
- if(!woodBg||key!==lastKey||squish>0||pieces.length||fx.length||gold||S.taps===0||(!gold&&now>nextGold)){lastKey=key}else return false;
+ if(!woodBg||key!==lastKey||squish>0||pieces.length||fx.length||gold||S.taps===0||(!gold&&now>nextGold&&now>=rushUntil)){lastKey=key}else return false;
  if(!woodBg)buildWood();
  cx.setTransform(1,0,0,1,0,0);cx.drawImage(woodBg,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
  const ps=Math.min(W,H),size=Math.round(ps*.62);
@@ -447,7 +448,7 @@ function drawScene(dt,now){
  for(const p of pieces){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.rot+=p.vr*dt;const s=ps*.16*(1-p.t*.3);cx.save();cx.globalAlpha=Math.max(0,1-p.t*1.4);cx.translate(p.x,p.y);cx.rotate(p.rot);cx.drawImage(small,-s/2,-s/2,s,s);cx.restore()}
  pieces=pieces.filter(p=>p.t<.75);
  // goldener Teller
- if(!gold&&now>nextGold){gold={x:W*(.15+Math.random()*.7),y:H*(.2+Math.random()*.6),r:Math.max(22,ps*.08),t:0};if(gold.x>W*.35&&gold.x<W*.65)gold.x=Math.random()<.5?W*.2:W*.8}
+ if(!gold&&now>nextGold&&now>=rushUntil){gold={x:W*(.15+Math.random()*.7),y:H*(.2+Math.random()*.6),r:Math.max(22,ps*.08),t:0};if(gold.x>W*.35&&gold.x<W*.65)gold.x=Math.random()<.5?W*.2:W*.8}
  if(gold){gold.t+=dt;if(gold.t>12){gold=null;nextGold=now+goldGap()}else{
   const g=gold,a=Math.min(1,g.t*3,(12-g.t)*1.5),pul=1+Math.sin(now/180)*.06;cx.save();cx.globalAlpha=a;cx.translate(g.x,g.y);cx.scale(pul,pul);
   const gl=cx.createRadialGradient(0,0,g.r*.4,0,0,g.r*1.6);gl.addColorStop(0,'#ffd65c88');gl.addColorStop(1,'#ffd65c00');cx.fillStyle=gl;cx.beginPath();cx.arc(0,0,g.r*1.6,0,7);cx.fill();
@@ -492,7 +493,7 @@ function startMG(type){
 }
 function mgMsg(t){MG.msg=t;MG.msgT=1.4}
 function mgFinish(mult,q){MG.mult=Math.max(3,Math.min(30,Math.round(mult)))+act('ebi');MG.q=q;MG.res=1;MG.zp=1+Math.round(q*4);addZP(MG.zp)}
-function closeMG(){const m=MG.mult,rs=rushDur();$('boss').style.display='none';MG=null;rushX=m;rushUntil=performance.now()+rs*1000;toast(tx(['Ansturm: ×','Rush: ×'])+m+tx([' für ',' for '])+rs+' s');render()}
+function closeMG(){const m=MG.mult,rs=rushDur();$('boss').style.display='none';MG=null;rushX=m;rushUntil=performance.now()+rs*1000;nextGold=rushUntil+goldGap();toast(tx(['Ansturm: ×','Rush: ×'])+m+tx([' für ',' for '])+rs+' s');render()}
 function mgPt(e){const r=bcv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function mgDown(e){
  const p=mgPt(e);if(MG.res){if(MG.end>.6)closeMG();return}if(MG.t<0)return;
@@ -781,7 +782,7 @@ function render(){
   });
  }else if(tab==='pres'){
   const box=mk('div','box');box.appendChild(textEl('h3',tx(['Neuen Laden eröffnen','Open a new shop'])));
-  box.appendChild(textEl('p',tx(['Du verkaufst dein Geschäft und fängst mit einem kleinen Stand neu an. Dafür bekommst du Michelin-Sterne. Jeder Stern gibt dauerhaft +10 % Produktion und +3 % Wurfstärke.','You sell your business and restart with a small stall. In return you get Michelin stars. Each star gives a permanent +10% production and +3% throw power.'])));
+  box.appendChild(textEl('p',tx(['Du verkaufst dein Geschäft und fängst mit einem kleinen Stand neu an. Dafür bekommst du Michelin-Sterne, je mehr du in diesem Laden verdient hast. Jeder Stern gibt dauerhaft +10 % Produktion und +3 % Wurfstärke.','You sell your business and restart with a small stall. In return you get Michelin stars, more the more this shop earned. Each star gives a permanent +10% production and +3% throw power.'])));
   box.appendChild(textEl('p',tx(['Erhalten bleiben: Sterne, Erbstücke, Erfolge, Statistik.','Kept: stars, heirlooms, achievements, stats.'])));
   const st=mk('div');st.style.cssText='display:flex;justify-content:space-around;text-align:center;margin:10px 0';
   const s1=mk('div');s1.innerHTML='<div class="big" style="font-size:24px;font-weight:800"></div><div style="font-size:12px;color:var(--mut)"></div>';s1.firstChild.textContent='★ '+S.stars;s1.lastChild.textContent=tx(['Sterne gesamt','Stars total']);
@@ -791,7 +792,7 @@ function render(){
   const cg=mk('div');cg.style.cssText='display:flex;flex-direction:column;gap:6px;margin:6px 0 10px';
   CITY.forEach((ci,i)=>{const o=cityOpen(i),b=mk('button','row');b.style.padding='6px 10px';if(!o)b.classList.add('lock');if(S.next===i)b.style.borderColor='var(--red)';
    const sw=mk('div');sw.style.cssText=`width:28px;height:28px;border-radius:8px;flex:none;background:linear-gradient(${ci.wood[0]},${ci.wood[1]})`;b.appendChild(sw);
-   const t=mk('div','t');t.appendChild(textEl('b',tx(ci.n)+(S.mastered.includes(i)?' ✓':'')+(S.city===i?tx([' (jetzt hier)',' (you are here)']):'')));t.appendChild(textEl('span',o?tx(ci.r):tx(['Freigeschaltet, wenn du ','Unlocks after mastering '])+tx(CITY[i-1].n)+tx([' meisterst (Stadt-Boss besiegen).',' (beat its city boss).'])));b.appendChild(t);
+   const t=mk('div','t');t.appendChild(textEl('b',tx(ci.n)+(S.mastered.includes(i)?' ✓':'')+(S.city===i?tx([' (jetzt hier)',' (you are here)']):'')));t.appendChild(textEl('span',o?tx(ci.r)+(i?tx([' Alle Bosse ×',' All bosses ×'])+fmt(ci.boss*1.5**i,1)+tx([' Hunger, Stadt-Boss ×',' hunger, city boss ×'])+fmt(ci.boss*4**i,1)+'.':''):tx(['Freigeschaltet, wenn du ','Unlocks after mastering '])+tx(CITY[i-1].n)+tx([' meisterst (Stadt-Boss besiegen).',' (beat its city boss).'])));b.appendChild(t);
    if(S.next===i){const c=textEl('div','✓');c.className='c';c.style.color='var(--red)';b.appendChild(c)}
    b.onclick=()=>{if(!o)return;S.next=i;save();render()};cg.appendChild(b)});
   box.appendChild(cg);
@@ -883,7 +884,7 @@ function refresh(){
  else if(tab==='ing'){for(const r of rows){if(r.zp)setT(r.zp,tx(['Zutaten-Punkte: ','Ingredient points: '])+S.zp);else r.el.classList.toggle('no',S.zp<r.cost)}}
  else if(tab==='boss'){for(const r of rows)if(r.bar){const w=Math.min(100,S.run/r.need*100).toFixed(1)+'%';if(r.bar.style.width!==w)r.bar.style.width=w;setT(r.lb,bossProg(r.need));if(S.run>=r.need){render();break}}}
  else if(tab==='pres'){const r=rows[0];if(r){const g=starGain();r.s2.textContent='+★ '+g;r.bt.disabled=g<1;
-  const nxt=(S.stars+g+1)**2*1e12;r.nx.textContent=tx(['Nächster Stern bei ','Next star at '])+fmt(nxt)+tx([' ¥ Gesamtverdienst (jetzt ',' ¥ all-time earnings (now '])+fmt(S.life)+' ¥).'}}
+  const nxt=10**(10+Math.sqrt((g+1)/.4));r.nx.textContent=tx(['Nächster Stern bei ','Next star at '])+fmt(nxt)+tx([' ¥ in diesem Laden (jetzt ',' ¥ in this shop (now '])+fmt(S.run)+' ¥).'}}
 }
 function checkAch(){ACH.forEach((a,i)=>{if(!S.ach.includes(i)&&a[2](S)){S.ach.push(i);toast('🏆 '+tx(a))}})}
 let toastT=0;function toast(t){const e=$('toast');e.textContent=t;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2600)}
@@ -934,7 +935,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=14,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=16,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
