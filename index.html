@@ -912,7 +912,7 @@ function frame(now){
 function frameBody(now){
  const dt=Math.min(.1,(now-lastF)/1000);lastF=now;
  const g=(Date.now()-S.last)/1000;
- if(g>2)catchUp(true);else{earn(yps()*g);S.last=Date.now()}
+ if(g>2)catchUp(true);else{earn(yps()*Math.max(0,g));S.last=Date.now()}
  let busy=true;if(BF)bossFrame(dt,now);else if(MG)mgFrame(dt,now);else busy=drawScene(dt,now)!==false;
  acc+=dt;if(acc>.25){acc=0;refresh()}
  saveAcc+=dt;if(saveAcc>5){saveAcc=0;checkAch();save()}
@@ -935,7 +935,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=16,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=17,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
