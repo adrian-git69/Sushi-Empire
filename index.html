@@ -53,6 +53,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px 6px}
 .row .t{flex:1;line-height:1.25}
 .row .t b{font-size:14px;display:block}
 .row .t span{font-size:12px;color:var(--mut);display:block}
+.row .t span.pill{display:inline-block;width:auto}
 .row .n{font-weight:800;font-size:20px;color:var(--mut);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 .row .c{font-size:13px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
 button.row:disabled{cursor:default}
@@ -241,11 +242,32 @@ const groupMult=i=>i<4?(1+hL(6))*C().grp[0]:i<8?(1+.5*hL(7))*C().grp[1]:(1+.25*h
 const OFF_MAX_BASE=12*3600;const offCap=()=>OFF_MAX_BASE+hL(2)*3600;
 const bossTime=()=>BOSS_T+hL(4);
 const comboMax=()=>1+(1+.1*hL(5));
-const goldGap=()=>(90+Math.random()*150)*1000/(1+.1*hL(1))/C().gold;
+// Zutaten: Bonus wirkt automatisch, wenn die aktuelle Rolle (bestes Rezept) die Zutat enthält. Stufen bleiben nach Prestige.
+const ING={
+ cuc:{n:['Gurke','Cucumber'],c:'#6aa84f',e:['Tippen +50 %','Taps +50%'],v:.5},
+ tuna:{n:['Thunfisch','Tuna'],c:'#c9302c',e:['Boss-Wurfkraft +15 %','Boss throw power +15%'],v:.15},
+ salmon:{n:['Lachs','Salmon'],c:'#e8743f',e:['Produktion +20 %','Production +20%'],v:.2},
+ avo:{n:['Avocado','Avocado'],c:'#8fbf4a',e:['Offline-Verdienst +25 %','Offline earnings +25%'],v:.25},
+ crab:{n:['Krabbe','Crab'],c:'#d9483b',e:['Goldene Teller 10 % öfter','Golden plates 10% more often'],v:.1},
+ tamago:{n:['Tamago','Tamago'],c:'#e9b934',e:['Ansturm +3 s','Rush +3 s'],v:3},
+ ebi:{n:['Garnele','Shrimp'],c:'#f08a5d',e:['Minigame-Ergebnis +1','Minigame result +1'],v:1},
+ cream:{n:['Frischkäse','Cream cheese'],c:'#d8d2c4',e:['Sofort-Yen +25 %','Instant yen +25%'],v:.25},
+ uni:{n:['Uni','Uni'],c:'#e9a23b',e:['Produktion +40 %','Production +40%'],v:.4},
+ ikura:{n:['Ikura','Ikura'],c:'#e0471f',e:['Produktion +40 %','Production +40%'],v:.4},
+};
+const ING_MAX=25;
+const REC_ING=[['cuc'],['tuna'],['salmon'],['crab','avo','cuc'],['tamago','cuc'],['salmon','cream','cuc'],['ebi','cuc','avo'],['crab','avo'],['salmon','cream'],['uni','ikura'],['tuna','salmon','tamago','avo','ebi'],['tuna','uni','tamago','ikura','avo']];
+const iL=k=>S.ing[k]||0;
+const inRoll=k=>REC_ING[S.rec-1].includes(k);
+const act=k=>inRoll(k)?iL(k):0;
+const ingCost=L=>Math.ceil(2*1.35**L);
+const rushDur=()=>30+3*hL(9)+3*act('tamago');
+function addZP(n){S.zp+=n;S.zpAll=(S.zpAll||0)+n}
+const goldGap=()=>(90+Math.random()*150)*1000/(1+.1*hL(1))/C().gold/(1+.1*act('crab'));
 
 /* ================= Zustand ================= */
 const KEY='sushiImperium1';
-const fresh=()=>({v:1,yen:0,run:0,life:0,own:P.map((_,i)=>i?0:1),upg:P.map(()=>0),rec:1,knife:0,boss:B.map(()=>0),stars:0,spent:0,heir:{},city:0,next:0,mastered:[],pres:0,ach:[],taps:0,gold:0,offMax:0,bossTry:0,last:Date.now(),t0:Date.now(),lang:'de',theme:'auto',bulk:1});
+const fresh=()=>({v:1,yen:0,run:0,life:0,own:P.map((_,i)=>i?0:1),upg:P.map(()=>0),rec:1,knife:0,boss:B.map(()=>0),stars:0,spent:0,heir:{},ing:{},zp:0,zpAll:0,city:0,next:0,mastered:[],pres:0,ach:[],taps:0,gold:0,offMax:0,bossTry:0,last:Date.now(),t0:Date.now(),lang:'de',theme:'auto',bulk:1});
 let S=fresh();
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.v===1)S=Object.assign(fresh(),d)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -276,11 +298,11 @@ const bossMult=()=>1.4**S.boss.reduce((a,b)=>a+b,0);
 const starMult=()=>1+.1*S.stars;
 const achMult=()=>1+.02*S.ach.length;
 const rush=()=>performance.now()<rushUntil?rushX:1;
-const mult=()=>recMult()*bossMult()*starMult()*achMult()*(1+.15*hL(11))*masterMult();
+const mult=()=>recMult()*bossMult()*starMult()*achMult()*(1+.15*hL(11))*masterMult()*(1+.2*act('salmon'))*(1+.4*act('uni'))*(1+.4*act('ikura'));
 const unitRate=i=>P[i][3]*2**S.upg[i]*groupMult(i)*mult();
 const yps=(withRush=true)=>{let y=0;for(let i=0;i<P.length;i++)y+=P[i][3]*S.own[i]*2**S.upg[i]*groupMult(i);return y*mult()*(withRush?rush():1)};
-const knifePow=()=>1.6**S.knife*(1+.03*S.stars)*(1+.25*hL(0));
-const tapVal=()=>(1+yps()*.03)*(1+.25*S.knife)*(1+.5*hL(3))*C().tap;
+const knifePow=()=>1.6**S.knife*(1+.03*S.stars)*(1+.25*hL(0))*(1+.15*act('tuna'));
+const tapVal=()=>(1+yps()*.03)*(1+.25*S.knife)*(1+.5*hL(3))*C().tap*(1+.5*act('cuc'));
 const gated=i=>{const b=B.findIndex(x=>x.gate===i);return b>=0&&!S.boss[b]?b:-1};
 const GROW=1.16;
 const pCost=(i,n=1)=>{const r=GROW,c=P[i][2]*r**S.own[i];return c*(r**n-1)/(r-1)};
@@ -388,17 +410,17 @@ function sceneTap(e){
 }
 cv.addEventListener('pointerdown',e=>{e.preventDefault();sceneTap(e);wake()});
 function hitGold(){
- S.gold++;const g=gold;gold=null;nextGold=performance.now()+goldGap();
+ S.gold++;addZP(1);const g=gold;gold=null;nextGold=performance.now()+goldGap();
  const roll=Math.random();
  if(roll<.45){startRandomMG();return}
- if(roll<.75){const rs=30+3*hL(9);rushX=7;rushUntil=performance.now()+rs*1000;toast(tx(['Goldener Teller! Ansturm: ×7 für ','Golden plate! Rush: ×7 for '])+rs+' s');addFloat(g.x,g.y,'×7!','#ffd65c')}
- else{const v=Math.max(50,yps(false)*600*(1+.15*hL(9)));earn(v);toast(tx(['Goldener Teller! +','Golden plate! +'])+fmt(v)+' ¥');addFloat(g.x,g.y,'+'+fmt(v)+' ¥','#ffd65c')}
+ if(roll<.75){const rs=rushDur();rushX=7;rushUntil=performance.now()+rs*1000;toast(tx(['Goldener Teller! Ansturm: ×7 für ','Golden plate! Rush: ×7 for '])+rs+' s');addFloat(g.x,g.y,'×7!','#ffd65c')}
+ else{const v=Math.max(50,yps(false)*600*(1+.15*hL(9))*(1+.25*act('cream')));earn(v);toast(tx(['Goldener Teller! +','Golden plate! +'])+fmt(v)+' ¥');addFloat(g.x,g.y,'+'+fmt(v)+' ¥','#ffd65c')}
 }
 let lastKey='';
 function drawScene(dt,now){
  if(!W)return;
  // Nur neu zeichnen, wenn sich etwas bewegt oder geändert hat (spart Akku)
- const key=S.rec+'|'+W+'|'+H+'|'+S.lang;
+ const key=S.rec+'|'+W+'|'+H+'|'+S.lang+'|'+JSON.stringify(S.ing);
  if(!woodBg||key!==lastKey||squish>0||pieces.length||fx.length||gold||S.taps===0||(!gold&&now>nextGold)){lastKey=key}else return false;
  if(!woodBg)buildWood();
  cx.setTransform(1,0,0,1,0,0);cx.drawImage(woodBg,0,0);cx.setTransform(DPR,0,0,DPR,0,0);
@@ -407,7 +429,8 @@ function drawScene(dt,now){
  const img=rollImg(S.rec-1,Math.round(size*DPR));
  cx.save();cx.translate(W/2,H/2);cx.scale(sc,sc*(2-sc));cx.drawImage(img,-size/2,-size/2,size,size);cx.restore();
  // Name des Rezepts
- cx.font='700 12px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.fillStyle='#f6e7c8cc';cx.fillText(R[S.rec-1][0],W/2,H-10);
+ cx.font='700 12px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.fillStyle='#f6e7c8cc';const ai=REC_ING[S.rec-1].filter(k=>iL(k)>0);cx.fillText(R[S.rec-1][0],W/2,ai.length?H-24:H-10);
+ if(ai.length){cx.font='600 11px "M PLUS Rounded 1c",sans-serif';cx.fillStyle='#ffd65ccc';cx.fillText(ai.map(k=>tx(ING[k].n)+' '+iL(k)).join(' · '),W/2,H-9)}
  // fliegende Stücke
  const small=rollImg(S.rec-1,Math.round(ps*.16*DPR));
  for(const p of pieces){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;p.rot+=p.vr*dt;const s=ps*.16*(1-p.t*.3);cx.save();cx.globalAlpha=Math.max(0,1-p.t*1.4);cx.translate(p.x,p.y);cx.rotate(p.rot);cx.drawImage(small,-s/2,-s/2,s,s);cx.restore()}
@@ -457,8 +480,8 @@ function startMG(type){
  $('boss').style.display='block';bossResize();wake();
 }
 function mgMsg(t){MG.msg=t;MG.msgT=1.4}
-function mgFinish(mult,q){MG.mult=Math.max(3,Math.min(30,Math.round(mult)));MG.q=q;MG.res=1}
-function closeMG(){const m=MG.mult,rs=30+3*hL(9);$('boss').style.display='none';MG=null;rushX=m;rushUntil=performance.now()+rs*1000;toast(tx(['Ansturm: ×','Rush: ×'])+m+tx([' für ',' for '])+rs+' s');render()}
+function mgFinish(mult,q){MG.mult=Math.max(3,Math.min(30,Math.round(mult)))+act('ebi');MG.q=q;MG.res=1;MG.zp=1+Math.round(q*4);addZP(MG.zp)}
+function closeMG(){const m=MG.mult,rs=rushDur();$('boss').style.display='none';MG=null;rushX=m;rushUntil=performance.now()+rs*1000;toast(tx(['Ansturm: ×','Rush: ×'])+m+tx([' für ',' for '])+rs+' s');render()}
 function mgPt(e){const r=bcv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function mgDown(e){
  const p=mgPt(e);if(MG.res){if(MG.end>.6)closeMG();return}if(MG.t<0)return;
@@ -509,7 +532,7 @@ function mgFrame(dt,now){
  c.fillStyle='#0007';c.fillRect(0,h*.7,w,h*.3);
  c.font='800 24px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#ffd65c';c.fillText(qt,w/2,h*.76);
  c.font='800 44px "M PLUS Rounded 1c",sans-serif';c.fillText('×'+MG.mult,w/2,h*.76+48);
- c.font='600 14px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#fff';c.fillText(tx(['Ansturm für ','Rush for '])+(30+3*hL(9))+' s',w/2,h*.76+74);
+ c.font='600 14px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#fff';c.fillText(tx(['Ansturm für ','Rush for '])+rushDur()+' s · +'+MG.zp+tx([' Zutaten-Punkte',' ingredient points']),w/2,h*.76+74);
  if(MG.end>.6){c.fillStyle='#ffffffaa';c.fillText(tx(['Tippen zum Starten','Tap to start']),w/2,h*.76+96)}
 }
 function cutDraw(c,dt,now){
@@ -627,16 +650,16 @@ function bossFrame(dt,now){
  c.font='800 15px "M PLUS Rounded 1c",sans-serif';for(const f of BF.fx){f.t+=dt;c.globalAlpha=Math.max(0,1-f.t);c.fillStyle='#ffd65c';c.fillText(f.txt,f.x,f.y-f.t*40)}c.globalAlpha=1;BF.fx=BF.fx.filter(f=>f.t<1);
  // Ablauf
  if(BF.pre>0){BF.pre-=dt;c.fillStyle='#000a';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='800 60px "M PLUS Rounded 1c",sans-serif';c.fillText(Math.ceil(BF.pre)||'',w/2,h*.5);c.font='700 15px "M PLUS Rounded 1c",sans-serif';c.fillText(tx(['Tippe so schnell du kannst!','Tap as fast as you can!']),w/2,h*.5+40);c.fillText(tx(['Schnelles Tippen = Combo-Bonus','Fast taps = combo bonus']),w/2,h*.5+62);return}
- if(!BF.res){BF.t-=dt;if(BF.hp<=0){BF.res='win';S.boss[BF.b]=1;if(BF.b===B.length-1&&!S.mastered.includes(S.city)){S.mastered.push(S.city);if(S.next===S.city&&S.city+1<CITY.length)S.next=S.city+1;setTimeout(()=>toast(tx(['Stadt gemeistert: ','City mastered: '])+tx(C().n)+tx([' · dauerhaft +25 %',' · permanent +25%'])),400)}save()}else if(BF.t<=0){BF.res='lose'}}
+ if(!BF.res){BF.t-=dt;if(BF.hp<=0){BF.res='win';S.boss[BF.b]=1;BF.zp=3+BF.b;addZP(BF.zp);if(BF.b===B.length-1&&!S.mastered.includes(S.city)){S.mastered.push(S.city);if(S.next===S.city&&S.city+1<CITY.length)S.next=S.city+1;setTimeout(()=>toast(tx(['Stadt gemeistert: ','City mastered: '])+tx(C().n)+tx([' · dauerhaft +25 %',' · permanent +25%'])),400)}save()}else if(BF.t<=0){BF.res='lose'}}
  if(BF.res){BF.end+=dt;c.fillStyle='#000a';c.fillRect(0,h*.42,w,h*.2);c.fillStyle=BF.res==='win'?'#ffd65c':'#ff9a7a';c.font='800 26px "M PLUS Rounded 1c",sans-serif';
   c.fillText(BF.res==='win'?tx(['Satt und glücklich!','Full and happy!']):tx(['Noch hungrig …','Still hungry …']),w/2,h*.5);
   c.font='600 13px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#fff';
-  c.fillText(BF.res==='win'?tx(['Freigeschaltet: ','Unlocked: '])+tx(P[D.gate])+' · '+tx(['Produktion ×1,4','Production ×1.4']):tx(['Tipp: Messer schärfen macht jeden Wurf stärker.','Tip: sharpen knives to make every throw stronger.']),w/2,h*.5+24);
+  c.fillText(BF.res==='win'?tx(['Freigeschaltet: ','Unlocked: '])+tx(P[D.gate])+' · '+tx(['Produktion ×1,4','Production ×1.4'])+' · +'+(BF.zp||0)+tx([' Zutaten-Punkte',' ingredient points']):tx(['Tipp: Messer schärfen macht jeden Wurf stärker.','Tip: sharpen knives to make every throw stronger.']),w/2,h*.5+24);
   if(BF.end>.8){c.fillStyle='#ffffffaa';c.fillText(tx(['Tippen zum Schließen','Tap to close']),w/2,h*.5+44)}}
 }
 
 /* ================= Oberfläche ================= */
-const TABS=[['shop',['Laden','Shop']],['upg',['Verbesserungen','Upgrades']],['boss',['Gäste-Bosse','Boss guests']],['pres',['Michelin','Michelin']],['more',['Mehr','More']]];
+const TABS=[['shop',['Laden','Shop']],['upg',['Verbesserungen','Upgrades']],['ing',['Zutaten','Ingredients']],['boss',['Gäste-Bosse','Boss guests']],['pres',['Michelin','Michelin']],['more',['Mehr','More']]];
 let tab='shop',rows=[],sig='';
 function renderTabs(){
  $('tabs').innerHTML='';for(const [id,n] of TABS){const b=document.createElement('button');b.className='tab'+(tab===id?' on':'');b.dataset.id=id;b.innerHTML='<span></span><i class="dot"></i>';b.firstChild.textContent=tx(n);b.onclick=()=>{tab=id;render()};$('tabs').appendChild(b)}
@@ -685,6 +708,20 @@ function render(){
    if(u.ic==='roll'){const c=ic.getContext('2d');c.drawImage(rollImg(S.rec,88),4,4,80,80)}else if(u.ic==='knife'){knifeIcon(ic)}else icon(u.ic,ic);
    b.appendChild(ic);const t=mk('div','t');t.appendChild(textEl('b',u.name));t.appendChild(textEl('span',u.d));b.appendChild(t);const c=textEl('div',fmt(u.cost)+' ¥');c.className='c';b.appendChild(c);
    b.onclick=()=>buyUpg(u.k);rows.push({el:b,cost:u.cost});L.appendChild(b)}
+ }else if(tab==='ing'){
+  const box=mk('div','box');box.appendChild(textEl('h3',tx(['Zutaten','Ingredients'])));
+  box.appendChild(textEl('p',tx(['Werte Zutaten mit Zutaten-Punkten auf. Ein Bonus wirkt, solange die Rolle auf dem Teller die Zutat enthält. Die Stufen bleiben auch nach einem Neustart.','Upgrade ingredients with ingredient points. A bonus works while the roll on the plate contains it. Levels stay after restarts.'])));
+  box.appendChild(textEl('p',tx(['Punkte gibt es für goldene Teller (+1), Minigames (+1 bis +5) und Boss-Siege (+3 und mehr).','Earn points from golden plates (+1), minigames (+1 to +5) and boss wins (+3 and up).'])));
+  const zp=textEl('b','');zp.style.cssText='display:block;font-size:16px;margin-top:6px';box.appendChild(zp);
+  box.appendChild(textEl('p',tx(['Aktuelle Rolle: ','Current roll: '])+R[S.rec-1][0]+' · '+REC_ING[S.rec-1].map(k=>tx(ING[k].n)).join(', ')));
+  L.appendChild(box);rows.push({zp});
+  for(const k of Object.keys(ING)){const I=ING[k],lv=iL(k),on=inRoll(k),mx=lv>=ING_MAX;
+   const b=mk('button','row');const dot=mk('div');dot.style.cssText=`width:44px;height:44px;border-radius:50%;flex:none;background:${I.c};box-shadow:inset 0 0 0 5px #ffffff55`;b.appendChild(dot);
+   const t=mk('div','t');t.appendChild(textEl('b',tx(I.n)+' · Lv '+lv));t.appendChild(textEl('span',tx(I.e)+tx([' je Stufe',' per level'])));
+   const pl=textEl('span',on?tx(['✓ aktiv in dieser Rolle','✓ active in this roll']):tx(['nicht in der aktuellen Rolle','not in the current roll']));pl.className='pill';if(on)pl.style.cssText='background:var(--ok);color:var(--bg);display:inline-block';t.appendChild(pl);b.appendChild(t);
+   const c=textEl('div',mx?'Max':ingCost(lv)+tx([' Pkt.',' pts']));c.className='c';b.appendChild(c);
+   b.onclick=()=>{if(mx||S.zp<ingCost(lv))return;S.zp-=ingCost(lv);S.ing[k]=lv+1;save();render()};
+   L.appendChild(b);rows.push({el:b,cost:mx?Infinity:ingCost(lv)})}
  }else if(tab==='boss'){
   const intro=mk('div','box');intro.appendChild(textEl('h3',tx(['Gäste-Bosse','Boss guests'])));
   intro.appendChild(textEl('p',tx(['Manche Gäste sind besonders hungrig. Mach sie in 30 Sekunden satt, indem du schnell tippst. Jeder Sieg schaltet die nächste Ausbaustufe frei und gibt dauerhaft ×1,4 Produktion. Der letzte Gast ist ohne Michelin-Sterne und Erbstücke kaum zu schaffen.','Some guests are extra hungry. Fill them up within 30 seconds by tapping fast. Each win unlocks the next tier and gives a permanent ×1.4 production. The last guest is nearly impossible without Michelin stars and heirlooms.'])));
@@ -774,7 +811,7 @@ function drawHeir(){
 }
 function knifeIcon(cv){const c=cv.getContext('2d');c.save();c.scale(2,2);c.translate(22,22);c.rotate(-.7);c.fillStyle='#cfd6da';c.beginPath();c.moveTo(-16,-3);c.lineTo(10,-3);c.lineTo(10,4);c.quadraticCurveTo(-6,4,-16,-3);c.fill();c.fillStyle='#8a5a34';rr(c,10,-3.5,12,7,2);c.fill();c.fillStyle='#fff9';c.fillRect(-10,-2,16,1.2);c.restore()}
 function prestige(){
- const g=starGain();if(g<1)return;const keep={life:S.life,stars:S.stars+g,spent:S.spent,heir:S.heir,city:cityOpen(S.next)?S.next:0,next:S.next,mastered:S.mastered,pres:S.pres+1,ach:S.ach,taps:S.taps,gold:S.gold,offMax:S.offMax,bossTry:S.bossTry,t0:S.t0,lang:S.lang,theme:S.theme,bulk:S.bulk};
+ const g=starGain();if(g<1)return;const keep={life:S.life,stars:S.stars+g,spent:S.spent,heir:S.heir,ing:S.ing,zp:S.zp,zpAll:S.zpAll,city:cityOpen(S.next)?S.next:0,next:S.next,mastered:S.mastered,pres:S.pres+1,ach:S.ach,taps:S.taps,gold:S.gold,offMax:S.offMax,bossTry:S.bossTry,t0:S.t0,lang:S.lang,theme:S.theme,bulk:S.bulk};
  S=Object.assign(fresh(),keep);applyCity();if(hL(10))S.yen=100*10**hL(10);checkAch();save();tab='shop';render();
  modal(tx(['Neuer Laden in ','New shop in '])+tx(C().n)+'!','★ +'+g,tx(['Dein neuer Imbissstand startet mit ','Your new stall starts with '])+S.stars+tx([' Michelin-Sternen. Gib sie für Erbstücke aus!',' Michelin stars. Spend them on heirlooms!']));
 }
@@ -786,7 +823,7 @@ function refresh(){
  let st=0;S.own.forEach((n,i)=>{if(n)st=i});setT(E('stage'),tx(STAGES[st])+' · '+tx(C().n));
  const r=rush()>1,re=E('rush');if(re.style.display!==(r?'block':'none'))re.style.display=r?'block':'none';if(r)re.textContent=tx(['Ansturm ×','Rush ×'])+rushX+' · '+Math.ceil((rushUntil-performance.now())/1000)+' s';
  const UL=upgList();
- for(const t of E('tabs').children)t.classList.toggle('alert',t.dataset.id==='boss'&&B.some((_,b)=>!S.boss[b]&&bossOpen(b))||t.dataset.id==='pres'&&(starGain()>=1&&S.pres===0||tab!=='pres'&&starsFree()>0&&(heirOwned()<HEIR.length&&starsFree()>=drawCost()||Object.keys(S.heir).some(i=>hL(i)<HEIR[i][6]&&starsFree()>=upCost(hL(i)))))||t.dataset.id==='upg'&&tab!=='upg'&&UL.some(u=>S.yen>=u.cost));
+ for(const t of E('tabs').children)t.classList.toggle('alert',t.dataset.id==='boss'&&B.some((_,b)=>!S.boss[b]&&bossOpen(b))||t.dataset.id==='pres'&&(starGain()>=1&&S.pres===0||tab!=='pres'&&starsFree()>0&&(heirOwned()<HEIR.length&&starsFree()>=drawCost()||Object.keys(S.heir).some(i=>hL(i)<HEIR[i][6]&&starsFree()>=upCost(hL(i)))))||t.dataset.id==='ing'&&tab!=='ing'&&Object.keys(ING).some(k=>inRoll(k)&&iL(k)<ING_MAX&&S.zp>=ingCost(iL(k)))||t.dataset.id==='upg'&&tab!=='upg'&&UL.some(u=>S.yen>=u.cost));
  if(tab==='shop'){
   for(const r of rows){
    const i=r.i;setT(r.n,String(S.own[i]));
@@ -797,6 +834,7 @@ function refresh(){
   }
   if(P.filter((_,i)=>pVis(i)).length!==rows.length)render();
  }else if(tab==='upg'){if(UL.map(u=>u.k).join()!==sig.slice((tab+S.lang).length))render();else for(const r of rows)r.el.classList.toggle('no',S.yen<r.cost)}
+ else if(tab==='ing'){for(const r of rows){if(r.zp)setT(r.zp,tx(['Zutaten-Punkte: ','Ingredient points: '])+S.zp);else r.el.classList.toggle('no',S.zp<r.cost)}}
  else if(tab==='boss'){for(const r of rows)if(r.bar){const w=Math.min(100,S.run/r.need*100).toFixed(1)+'%';if(r.bar.style.width!==w)r.bar.style.width=w;setT(r.lb,bossProg(r.need));if(S.run>=r.need){render();break}}}
  else if(tab==='pres'){const r=rows[0];if(r){const g=starGain();r.s2.textContent='+★ '+g;r.bt.disabled=g<1;
   const nxt=(S.stars+g+1)**2*1e12;r.nx.textContent=tx(['Nächster Stern bei ','Next star at '])+fmt(nxt)+tx([' ¥ Gesamtverdienst (jetzt ',' ¥ all-time earnings (now '])+fmt(S.life)+' ¥).'}}
@@ -813,7 +851,7 @@ function applyTheme(){if(S.theme==='auto')delete document.documentElement.datase
 function catchUp(show){
  const now=Date.now(),gap=(now-S.last)/1000;S.last=now;
  if(gap<=2)return gap;
- const sec=Math.min(gap,offCap()),v=yps(false)*sec*C().off;earn(v);S.offMax=Math.max(S.offMax,sec);
+ const sec=Math.min(gap,offCap()),v=yps(false)*sec*C().off*(1+.25*act('avo'));earn(v);S.offMax=Math.max(S.offMax,sec);
  if(show&&gap>60&&v>0)modal(tx(['Willkommen zurück!','Welcome back!']),'+'+fmt(v)+' ¥',tx(['Dein Team hat ','Your team worked for '])+fT(sec)+tx([' weitergearbeitet.','.'])+(gap>offCap()?tx([' (Maximal ',' (At most '])+(offCap()/3600)+tx([' Stunden werden gezählt.)',' hours are counted.)']):''));
  return 0;
 }
@@ -835,6 +873,7 @@ addEventListener('pagehide',save);
 addEventListener('resize',()=>{resize();if(BF)bossResize();wake()});
 
 for(const k of ['yen','run','life'])if(!isFinite(S[k]))S[k]=0;
+if(!S.ing||typeof S.ing!=='object')S.ing={};if(!isFinite(S.zp))S.zp=0;
 S.own=P.map((_,i)=>S.own[i]||0);S.upg=P.map((_,i)=>S.upg[i]||0);S.boss=B0.map((_,i)=>S.boss[i]||0);
 if(!Array.isArray(S.mastered))S.mastered=[];if(S.boss[B0.length-1]&&!S.mastered.includes(S.city)){S.mastered.push(S.city);if(S.next===S.city&&S.city+1<CITY.length)S.next=S.city+1}applyCity();
 if(S.knife>kCap()){let r=0;while(S.knife>kCap()){S.knife--;r+=kCost(S.knife)}S.yen+=r;setTimeout(()=>toast(tx(['Messer über der neuen Grenze: ','Knife above new cap: '])+fmt(r)+tx([' ¥ erstattet',' ¥ refunded'])),1500)}
@@ -844,7 +883,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=9,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=10,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
