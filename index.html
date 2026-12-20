@@ -485,7 +485,7 @@ let MG=null;const CUTS=5;
 const MG_NAMES={cut:['Rolle schneiden!','Cut the roll!'],sort:['Kaiten-Sortieren!','Kaiten sorting!'],stack:['Teller-Turm!','Plate tower!']};
 function startMG(type){
  MG={type,t:-2.2,res:null,end:0,mult:3,q:0};
- if(type==='cut')Object.assign(MG,{cuts:[],wet:3,dry:0,trail:[],drag:null,limit:10,msg:'',msgT:0});
+ if(type==='cut')Object.assign(MG,{cuts:[],wet:0,dry:0,trail:[],drag:null,flash:null,limit:20,msg:'',msgT:0});
  if(type==='sort'){const kinds=[0,1,2,3];Object.assign(MG,{want:kinds[Math.floor(Math.random()*4)],plates:[],spawn:0,hits:0,wrong:0,limit:12,flash:[]})}
  if(type==='stack')Object.assign(MG,{tower:[{c:.5,w:.5}],cur:{c:.5,w:.5,dir:1},speed:.55,limit:30,drop:null});
  $('boss').style.display='block';bossResize();wake();
@@ -496,7 +496,11 @@ function closeMG(){const m=MG.mult,rs=rushDur();$('boss').style.display='none';M
 function mgPt(e){const r=bcv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
 function mgDown(e){
  const p=mgPt(e);if(MG.res){if(MG.end>.6)closeMG();return}if(MG.t<0)return;
- if(MG.type==='cut'){const L=cutLayout();if(Math.hypot(p.x-L.bowl.x,p.y-L.bowl.y)<L.bowl.r+10){MG.wet=3;mgMsg(tx(['Messer angefeuchtet','Knife moistened']));return}MG.drag={s:p};MG.trail=[{...p,t:performance.now()}];return}
+ if(MG.type==='cut'){const L=cutLayout(),hit=b=>p.x>b.x&&p.x<b.x+b.w&&p.y>b.y&&p.y<b.y+b.h;
+  if(hit(L.bWet)){MG.wet=3;mgMsg(tx(['Messer ist nass','Knife is wet']));return}
+  if(hit(L.bUndo)){if(MG.cuts.length)MG.cuts.pop();return}
+  if(hit(L.bDone)){if(MG.cuts.length)cutScore();return}
+  MG.drag={s:p};MG.trail=[{...p,t:performance.now()}];return}
  if(MG.type==='sort'){const L=sortLayout();for(const pl of MG.plates){if(pl.hit)continue;if(Math.hypot(p.x-pl.x,p.y-L.y)<L.r*1.15){pl.hit=1;if(pl.k===MG.want){MG.hits++;MG.flash.push({x:pl.x,y:L.y,ok:1,t:0})}else{MG.wrong++;MG.flash.push({x:pl.x,y:L.y,ok:0,t:0})}return}}return}
  if(MG.type==='stack'&&!MG.drop){MG.drop={c:MG.cur.c,w:MG.cur.w,t:0}}
 }
@@ -504,20 +508,25 @@ function mgMove(e){if(MG&&MG.type==='cut'&&MG.drag){MG.trail.push({...mgPt(e),t:
 function mgUp(e){
  if(!MG||MG.type!=='cut'||!MG.drag||MG.res)return;const s=MG.drag.s,p=mgPt(e),L=cutLayout();MG.drag=null;
  // wie in Sushi Studio: von oben nach unten quer über die Rolle wischen
- if((s.y-L.cy)*(p.y-L.cy)<0&&Math.abs(p.y-s.y)>L.rh*1.1&&Math.abs(p.x-s.x)<Math.abs(p.y-s.y)*1.2){
-  const x=s.x+(p.x-s.x)*(L.cy-s.y)/(p.y-s.y),f=(x-L.rx)/L.rw;
-  if(f<.04||f>.96)mgMsg(tx(['Zu nah am Rand','Too close to the edge']));
-  else if(MG.cuts.some(c=>Math.abs(c-f)<.035))mgMsg(tx(['Zu nah an einem Schnitt','Too close to another cut']));
-  else{MG.cuts.push(f);if(MG.wet>0)MG.wet--;else{MG.dry++;mgMsg(tx(['Reis klebt am Messer','Rice sticks to the knife']))}if(MG.cuts.length>=CUTS)cutScore()}}
- else if(Math.hypot(p.x-s.x,p.y-s.y)<12)mgMsg(tx(['Wische quer über die Rolle','Swipe across the roll']));
+ if((s.y-L.cy)*(p.y-L.cy)<0&&Math.abs(p.y-s.y)>L.r*1.2&&Math.abs(p.x-s.x)<Math.abs(p.y-s.y)*1.2){
+  const x=s.x+(p.x-s.x)*(L.cy-s.y)/(p.y-s.y),f=(x-L.x0)/(L.x1-L.x0),minD=20/600;
+  if(f<15/600||f>1-15/600)mgMsg(tx(['Zu nah am Rand','Too close to the edge']));
+  else if(MG.cuts.some(c=>Math.abs(c-f)<minD))mgMsg(tx(['Zu nah an einem Schnitt','Too close to another cut']));
+  else if(MG.cuts.length>=14)mgMsg(tx(['Genug geschnitten!','That is enough cuts!']));
+  else{MG.cuts.push(f);MG.flash={f,t:performance.now()};if(MG.wet>0)MG.wet--;else{MG.dry++;mgMsg(tx(['Reis klebt am Messer','Rice sticks to the knife']))}}}
+ else if(Math.hypot(p.x-s.x,p.y-s.y)<10)mgMsg(tx(['Wische quer über die Rolle','Swipe across the roll']));
 }
+// Bewertung wie in Sushi Studio: Stückzahl (Ziel 6) und Gleichmäßigkeit, trockene Schnitte kosten
+const CUT_TARGET=6;
+function cutSegs(){const e=[0,...MG.cuts.slice().sort((a,b)=>a-b),1],o=[];for(let k=0;k<e.length-1;k++)o.push([e[k],e[k+1]]);return o}
 function cutScore(){
- const e=[0,...MG.cuts.slice().sort((a,b)=>a-b),1],n=CUTS+1;let dev=0;
- for(let k=0;k<e.length-1;k++)dev+=Math.abs((e[k+1]-e[k])*n-1);
- dev=dev/n+(n-(e.length-1))*.5/n;const q=Math.max(0,1-dev*1.6-.12*MG.dry);mgFinish(3+27*q*q,q);
+ const Ls=cutSegs().map(([a,b])=>b-a),mean=Ls.reduce((a,b)=>a+b,0)/Ls.length,sd=Math.sqrt(Ls.reduce((a,l)=>a+(l-mean)**2,0)/Ls.length),cv=sd/mean;
+ const cnt=Math.max(0,1-Math.abs(Ls.length-CUT_TARGET)*.18),even=Math.max(0,1-cv*2.5);
+ const q=Math.max(0,cnt*.45+even*.55-.1*MG.dry);mgFinish(3+27*q*q,q);
 }
-function cutLayout(){const w=bcv.width/DPR,h=bcv.height/DPR,bw=Math.min(w*.9,560),bx0=(w-bw)/2,by=h*.4,bh=Math.min(h*.26,bw*.42),rx=bx0+bw*.07,rw=bw*.86,rh=bh*.5;
- return{w,h,bw,bx0,by,bh,rx,rw,rh,ry:by+(bh-rh)/2,cy:by+bh/2,bowl:{x:w/2,y:by+bh+Math.min(70,h*.1),r:Math.min(34,w*.08)}}}
+function cutLayout(){const w=bcv.width/DPR,h=bcv.height/DPR,bw=Math.min(w*.94,620),bx0=(w-bw)/2,x0=bx0+bw*.04,x1=bx0+bw*.96,r=(x1-x0)*58/600,cy=h*.47,by=cy-r*2.1,bh=r*4.2;
+ const bwB=Math.min(130,(w-40)/3),bhB=44,yB=by+bh+26,gap=(w-3*bwB)/4;
+ return{w,h,bw,bx0,by,bh,x0,x1,r,cy,bWet:{x:gap,y:yB,w:bwB,h:bhB},bUndo:{x:gap*2+bwB,y:yB,w:bwB,h:bhB},bDone:{x:gap*3+bwB*2,y:yB,w:bwB,h:bhB}}}
 function sortLayout(){const w=bcv.width/DPR,h=bcv.height/DPR,r=Math.min(38,w*.09);return{w,h,y:h*.52,r}}
 const SORT_K=[['#e8743f','#f7a173',['Lachs','salmon']],['#b8282a','#d9443f',['Thunfisch','tuna']],['#e9b934','#f6d55c',['Tamago','tamago']],['#f8d3c4','#ef7f5a',['Garnele','shrimp']]];
 function drawNigiri(c,x,y,r,k){const K=SORT_K[k];c.fillStyle='#f6f1e5';c.beginPath();c.ellipse(x,y,r*.95,r*.6,0,0,7);c.fill();c.strokeStyle='#d8cfbd';c.lineWidth=2;c.stroke();
@@ -528,7 +537,7 @@ function mgFrame(dt,now){
  const g=c.createLinearGradient(0,0,0,h);g.addColorStop(0,C().wood[0]);g.addColorStop(1,C().wood[1]);c.fillStyle=g;c.fillRect(0,0,w,h);
  c.textAlign='center';c.fillStyle='#fff';c.font='800 20px "M PLUS Rounded 1c",sans-serif';c.fillText(tx(['Goldener Teller: ','Golden plate: '])+tx(MG_NAMES[MG.type]),w/2,h*.1);
  c.font='600 14px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#f6e7c8';
- const help={cut:[tx(['Wische von oben nach unten quer über die Rolle.','Swipe from top to bottom across the roll.']),tx(['6 gleiche Stücke. Messer anfeuchten!','6 equal pieces. Keep the knife wet!'])],
+ const help={cut:[tx(['Feuchte erst das Messer an, sonst klebt der Reis.','Wet the knife first, or the rice sticks.']),tx(['Wische von oben nach unten über die Rolle.','Swipe top to bottom across the roll.'])],
   sort:[tx(['Der Gast will nur ','The guest only wants '])+tx(SORT_K[MG.want||0][2])+'!',tx(['Tippe nur die richtigen Teller an.','Tap only the right plates.'])],
   stack:[tx(['Tippe, um den Teller fallen zu lassen.','Tap to drop the plate.']),tx(['Was übersteht, fällt ab. Bau hoch!','Overhang falls off. Build high!'])]}[MG.type];
  c.fillText(help[0],w/2,h*.1+24);c.fillText(help[1],w/2,h*.1+44);
@@ -547,23 +556,31 @@ function mgFrame(dt,now){
  if(MG.end>.6){c.fillStyle='#ffffffaa';c.fillText(tx(['Tippen zum Starten','Tap to start']),w/2,h*.76+96)}
 }
 function cutDraw(c,dt,now){
- const L=cutLayout();
+ const L=cutLayout(),sg=cutSegs(),n=sg.length,rw=L.x1-L.x0;
+ // Schneidebrett
  c.fillStyle='#0003';rr(c,L.bx0+4,L.by+6,L.bw,L.bh,14);c.fill();c.fillStyle='#d9b27a';rr(c,L.bx0,L.by,L.bw,L.bh,14);c.fill();
- c.strokeStyle='#b8925866';c.lineWidth=1.5;for(let k=1;k<6;k++){c.beginPath();c.moveTo(L.bx0+10,L.by+k*L.bh/6);c.lineTo(L.bx0+L.bw-10,L.by+k*L.bh/6);c.stroke()}
- const cs=MG.cuts.slice().sort((a,b)=>a-b),edges=[0,...cs,1],spread=MG.res?Math.min(1,MG.end*3)*4:0;
- for(let k=0;k<edges.length-1;k++){
-  const a=edges[k],b=edges[k+1],off=(k-(edges.length-2)/2)*spread,x0=L.rx+a*L.rw+off+(k?2:0),x1=L.rx+b*L.rw+off-(k<edges.length-2?2:0);if(x1<=x0)continue;
-  c.fillStyle='#1f2b1c';rr(c,x0,L.ry,x1-x0,L.rh,Math.min(L.rh*.3,(x1-x0)/2));c.fill();c.fillStyle='#2f3f2a';c.fillRect(x0+3,L.ry+L.rh*.18,Math.max(0,x1-x0-6),L.rh*.12);
-  if(k)drawCutFace(c,x0,L.ry,L.rh);if(k<edges.length-2)drawCutFace(c,x1,L.ry,L.rh);
- }
- // Wasserschale
- const B=L.bowl;c.fillStyle='#e8e2d6';c.beginPath();c.arc(B.x,B.y,B.r,0,7);c.fill();c.fillStyle='#7fb3d0';c.beginPath();c.arc(B.x,B.y,B.r*.75,0,7);c.fill();
- c.font='700 12px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#fff';c.fillText(tx(['Wasser','Water'])+' · '+tx(['Messer: ','Knife: '])+(MG.wet>0?tx(['feucht','wet'])+' ('+MG.wet+')':tx(['trocken!','dry!'])),B.x,B.y+B.r+18);
- c.fillText(MG.cuts.length+' / '+CUTS+tx([' Schnitte',' cuts']),B.x,L.by-12);
- // Wischspur
- const T=performance.now();MG.trail=MG.trail.filter(p=>T-p.t<250);if(MG.trail.length>1){c.strokeStyle='#ffffffcc';c.lineWidth=3;c.beginPath();MG.trail.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.stroke()}
+ c.strokeStyle='#b8925866';c.lineWidth=1.5;for(let k=1;k<7;k++){c.beginPath();c.moveTo(L.bx0+10,L.by+k*L.bh/7);c.lineTo(L.bx0+L.bw-10,L.by+k*L.bh/7);c.stroke()}
+ // Rolle in Stücken (wie in Sushi Studio leicht auseinandergezogen, mit Querschnitt und cm-Angabe)
+ const face=rollImg(S.rec-1,Math.round(L.r*2*DPR));
+ sg.forEach(([a,b],i)=>{const off=n>1?(i-(n-1)/2)*L.r*.14:0,xa=L.x0+a*rw+off,xb=L.x0+b*rw+off,rad=n>1?4:L.r*.25;
+  c.fillStyle='#0004';rr(c,xa+3,L.cy-L.r+6,xb-xa,L.r*2,rad);c.fill();
+  c.fillStyle='#1f2b1c';rr(c,xa,L.cy-L.r,xb-xa,L.r*2,rad);c.fill();
+  const g=c.createLinearGradient(0,L.cy-L.r,0,L.cy+L.r);g.addColorStop(0,'rgba(0,0,0,.45)');g.addColorStop(.38,'rgba(255,255,255,.22)');g.addColorStop(.55,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.5)');c.fillStyle=g;rr(c,xa,L.cy-L.r,xb-xa,L.r*2,rad);c.fill();
+  if(i<n-1||n>1){c.save();c.translate(xb,L.cy);c.scale(.28,1);c.drawImage(face,-L.r,-L.r,L.r*2,L.r*2);c.restore()}
+  c.fillStyle='rgba(255,255,255,.85)';c.font='700 13px "M PLUS Rounded 1c",sans-serif';c.textAlign='center';
+  if(n>1)c.fillText((Math.round((b-a)*21*10)/10).toString().replace('.',S.lang==='en'?'.':',')+' cm',(xa+xb)/2,L.cy+L.r+22)});
+ // Blitz am Schnitt und Wischspur
+ const T=performance.now();
+ if(MG.flash){const k=1-(T-MG.flash.t)/300;if(k<=0)MG.flash=null;else{c.fillStyle=`rgba(255,255,255,${k*.8})`;c.fillRect(L.x0+MG.flash.f*rw-2,L.cy-L.r-30,4,2*L.r+60)}}
+ MG.trail=MG.trail.filter(p=>T-p.t<350);for(let i=1;i<MG.trail.length;i++){const p=MG.trail[i],q=MG.trail[i-1],k=1-(T-p.t)/350;c.strokeStyle=`rgba(255,255,255,${k*.9})`;c.lineWidth=6*k;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(p.x,p.y);c.stroke()}
+ // Werkzeuge wie in Sushi Studio
+ const btn=(b,label,on,dis)=>{c.globalAlpha=dis?.45:1;c.fillStyle=on?'#2a1f19':'#fff8ee';rr(c,b.x,b.y,b.w,b.h,12);c.fill();c.fillStyle=on?'#f3e8da':'#2a1f19';c.font='700 13px "M PLUS Rounded 1c",sans-serif';c.textAlign='center';c.fillText(label,b.x+b.w/2,b.y+b.h/2+5);c.globalAlpha=1};
+ btn(L.bWet,tx(['Anfeuchten','Moisten'])+(MG.wet>0?' ✓':''),MG.wet>0,false);
+ btn(L.bUndo,tx(['Schnitt zurück','Undo cut']),false,!MG.cuts.length);
+ btn(L.bDone,tx(['Fertig','Done']),false,!MG.cuts.length);
+ c.textAlign='center';c.font='700 13px "M PLUS Rounded 1c",sans-serif';c.fillStyle='#fff';
+ c.fillText(n+tx([' Stücke · Ziel 6',' pieces · target 6'])+' · '+tx(['Messer ','Knife '])+(MG.wet>0?tx(['nass','wet']):tx(['trocken','dry'])),L.w/2,L.by-12);
 }
-function drawCutFace(c,x,y,h){c.save();c.translate(x,y+h/2);c.scale(.22,1);c.fillStyle='#1f2b1c';c.beginPath();c.arc(0,0,h/2,0,7);c.fill();c.fillStyle='#f4efe3';c.beginPath();c.arc(0,0,h/2*.86,0,7);c.fill();c.fillStyle='#6aa84f';c.beginPath();c.arc(0,0,h/2*.32,0,7);c.fill();c.restore()}
 function sortDraw(c,dt,now){
  const L=sortLayout(),run=MG.t>=0&&!MG.res;
  // Gast mit Wunsch
@@ -912,7 +929,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=12,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=13,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
