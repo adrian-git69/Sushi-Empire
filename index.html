@@ -187,7 +187,8 @@ const CITY=[
 const C=()=>CITY[S.city]||CITY[0];
 const cityOpen=i=>i===0||S.mastered.includes(i-1);
 const masterMult=()=>1+.25*S.mastered.length;
-function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*C().boss*(i===B0.length-1?4:1.5)**S.city)},i===B0.length-1?C().fb:{}));woodBg=null}
+const CITY_FB=[1,8,16,32,64,128];
+function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*C().boss*(i===B0.length-1?CITY_FB[S.city]:1.6**S.city))},i===B0.length-1?C().fb:{}));woodBg=null}
 const BOSS_T=30;
 const kCost=L=>2e5*5**L*TIER_SC**(5.5+L/2);
 // Messer-Obergrenze steigt mit jedem besiegten Boss, damit Bosse nicht durch Sparen trivial werden
@@ -312,7 +313,10 @@ const rush=()=>performance.now()<rushUntil?rushX:1;
 const mult=()=>recMult()*bossMult()*starMult()*achMult()*(1+.15*hL(11))*masterMult()*(1+.2*act('salmon'))*(1+.4*act('uni'))*(1+.4*act('ikura'));
 const unitRate=i=>P[i][3]*2**S.upg[i]*groupMult(i)*mult();
 const yps=(withRush=true)=>{let y=0;for(let i=0;i<P.length;i++)y+=P[i][3]*S.own[i]*2**S.upg[i]*groupMult(i);return y*mult()*(withRush?rush():1)};
-const knifePow=()=>1.6**S.knife*(1+.03*S.stars)*(1+.25*hL(0))*(1+.15*act('tuna'));
+const permK=()=>(1+.03*S.stars)*(1+.25*hL(0))*(1+.15*act('tuna'));
+const knifePow=()=>1.6**S.knife*permK();
+// Bosse wachsen mit den dauerhaften Wurf-Boni mit (Wurzel), damit sie nach Neustarts nicht in Sekunden fallen
+const bossHP=b=>Math.round(B[b].hp*Math.sqrt(permK()));
 const tapVal=()=>(1+yps()*.03)*(1+.25*S.knife)*(1+.5*hL(3))*C().tap*(1+.5*act('cuc'));
 const gated=i=>{const b=B.findIndex(x=>x.gate===i);return b>=0&&!S.boss[b]?b:-1};
 const GROW=1.16;
@@ -468,7 +472,7 @@ function drawScene(dt,now){
 /* ================= Boss-Kampf ================= */
 const bcv=$('bossCv'),bx=bcv.getContext('2d');let BF=null;
 function startBoss(b){
- BF={b,hp:B[b].hp,max:B[b].hp,t:bossTime(),pre:3,combo:0,lastTap:0,shots:[],fx:[],shake:0,end:0,res:null};
+ BF={b,hp:bossHP(b),max:bossHP(b),t:bossTime(),pre:3,combo:0,lastTap:0,shots:[],fx:[],shake:0,end:0,res:null};
  $('boss').style.display='block';S.bossTry++;bossResize();wake();
 }
 function bossResize(){const r=bcv.getBoundingClientRect();bcv.width=Math.round(r.width*DPR);bcv.height=Math.round(r.height*DPR)}
@@ -773,10 +777,10 @@ function render(){
    const fcc=fc.getContext('2d');drawBossFace(fcc,b,60,52,40,S.boss[b]?'happy':'eat',0);head.appendChild(fc);
    const t=mk('div');t.style.flex='1';t.appendChild(textEl('h3',tx(D.n)));
    const need=.4*P[D.gate][2];const open=bossOpen(b);
-   t.appendChild(textEl('p',S.boss[b]?tx(['Besiegt · ','Defeated · '])+tx(P[D.gate])+tx([' freigeschaltet',' unlocked']):tx(['Hunger: ','Hunger: '])+fmt(D.hp)+' · '+tx(['schaltet frei: ','unlocks: '])+tx(P[D.gate])));
+   t.appendChild(textEl('p',S.boss[b]?tx(['Besiegt · ','Defeated · '])+tx(P[D.gate])+tx([' freigeschaltet',' unlocked']):tx(['Hunger: ','Hunger: '])+fmt(bossHP(b))+' · '+tx(['schaltet frei: ','unlocks: '])+tx(P[D.gate])));
    head.appendChild(t);box.appendChild(head);
    if(!S.boss[b]){
-    if(open){const est=Math.ceil(D.hp/(knifePow()*1.5));const p=textEl('p',tx(['Etwa ','About '])+est+tx([' schnelle Würfe nötig (',' quick throws needed ('])+(est/bossTime()).toFixed(1).replace('.',S.lang==='en'?'.':',')+tx([' pro Sekunde).',' per second).']));box.appendChild(p);
+    if(open){const est=Math.ceil(bossHP(b)/(knifePow()*1.5));const p=textEl('p',tx(['Etwa ','About '])+est+tx([' schnelle Würfe nötig (',' quick throws needed ('])+(est/bossTime()).toFixed(1).replace('.',S.lang==='en'?'.':',')+tx([' pro Sekunde).',' per second).']));box.appendChild(p);
      const bt=mk('button','btn');bt.textContent=tx(['Herausfordern','Challenge']);bt.onclick=()=>startBoss(b);box.appendChild(bt)}
     else{const prev=b>0&&!S.boss[b-1];box.appendChild(textEl('p',prev?tx(['Erst den vorherigen Gast besiegen.','Beat the previous guest first.']):tx(['Kommt, wenn du in diesem Laden ','Arrives once you have earned '])+fmt(need)+tx([' ¥ verdient hast.',' ¥ in this shop.'])));
      if(!prev){const bar=mk('div','bar');const i=mk('i');i.style.width=Math.min(100,S.run/need*100)+'%';bar.appendChild(i);box.appendChild(bar);const lb=mk('div','barl');box.appendChild(lb);rows.push({bar:i,need,lb})}}
@@ -785,7 +789,7 @@ function render(){
   });
  }else if(tab==='pres'){
   const box=mk('div','box');box.appendChild(textEl('h3',tx(['Neuen Laden eröffnen','Open a new shop'])));
-  box.appendChild(textEl('p',tx(['Du verkaufst dein Geschäft und fängst mit einem kleinen Stand neu an. Dafür bekommst du Michelin-Sterne, je mehr du in diesem Laden verdient hast. Jeder Stern gibt dauerhaft +10 % Produktion und +3 % Wurfstärke.','You sell your business and restart with a small stall. In return you get Michelin stars, more the more this shop earned. Each star gives a permanent +10% production and +3% throw power.'])));
+  box.appendChild(textEl('p',tx(['Du verkaufst dein Geschäft und fängst mit einem kleinen Stand neu an. Dafür bekommst du Michelin-Sterne, je mehr du in diesem Laden verdient hast. Jeder Stern gibt dauerhaft +10 % Produktion und +3 % Wurfstärke. Mit deiner dauerhaften Wurfstärke werden die Bosse aber auch etwas hungriger.','You sell your business and restart with a small stall. In return you get Michelin stars, more the more this shop earned. Each star gives a permanent +10% production and +3% throw power. Bosses also get a bit hungrier as your permanent throw power grows.'])));
   box.appendChild(textEl('p',tx(['Erhalten bleiben: Sterne, Erbstücke, Erfolge, Statistik.','Kept: stars, heirlooms, achievements, stats.'])));
   const st=mk('div');st.style.cssText='display:flex;justify-content:space-around;text-align:center;margin:10px 0';
   const s1=mk('div');s1.innerHTML='<div class="big" style="font-size:24px;font-weight:800"></div><div style="font-size:12px;color:var(--mut)"></div>';s1.firstChild.textContent='★ '+S.stars;s1.lastChild.textContent=tx(['Sterne gesamt','Stars total']);
@@ -795,7 +799,7 @@ function render(){
   const cg=mk('div');cg.style.cssText='display:flex;flex-direction:column;gap:6px;margin:6px 0 10px';
   CITY.forEach((ci,i)=>{const o=cityOpen(i),b=mk('button','row');b.style.padding='6px 10px';if(!o)b.classList.add('lock');if(S.next===i)b.style.borderColor='var(--red)';
    const sw=mk('div');sw.style.cssText=`width:28px;height:28px;border-radius:8px;flex:none;background:linear-gradient(${ci.wood[0]},${ci.wood[1]})`;b.appendChild(sw);
-   const t=mk('div','t');t.appendChild(textEl('b',tx(ci.n)+(S.mastered.includes(i)?' ✓':'')+(S.city===i?tx([' (jetzt hier)',' (you are here)']):'')));t.appendChild(textEl('span',o?tx(ci.r)+(i?tx([' Alle Bosse ×',' All bosses ×'])+fmt(ci.boss*1.5**i,1)+tx([' Hunger, Stadt-Boss ×',' hunger, city boss ×'])+fmt(ci.boss*4**i,1)+'.':''):tx(['Freigeschaltet, wenn du ','Unlocks after mastering '])+tx(CITY[i-1].n)+tx([' meisterst (Stadt-Boss besiegen).',' (beat its city boss).'])));b.appendChild(t);
+   const t=mk('div','t');t.appendChild(textEl('b',tx(ci.n)+(S.mastered.includes(i)?' ✓':'')+(S.city===i?tx([' (jetzt hier)',' (you are here)']):'')));t.appendChild(textEl('span',o?tx(ci.r)+(i?tx([' Alle Bosse ×',' All bosses ×'])+fmt(ci.boss*1.6**i,1)+tx([' Hunger, Stadt-Boss ×',' hunger, city boss ×'])+fmt(ci.boss*CITY_FB[i],1)+'.':''):tx(['Freigeschaltet, wenn du ','Unlocks after mastering '])+tx(CITY[i-1].n)+tx([' meisterst (Stadt-Boss besiegen).',' (beat its city boss).'])));b.appendChild(t);
    if(S.next===i){const c=textEl('div','✓');c.className='c';c.style.color='var(--red)';b.appendChild(c)}
    b.onclick=()=>{if(!o)return;S.next=i;save();render()};cg.appendChild(b)});
   box.appendChild(cg);
@@ -938,7 +942,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=18,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=19,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
