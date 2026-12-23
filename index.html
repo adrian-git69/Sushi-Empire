@@ -203,7 +203,7 @@ const C=()=>CITY[S.city]||CITY[0];
 const cityOpen=i=>i===0||S.mastered.includes(i-1);
 const masterMult=()=>1+.25*S.mastered.length;
 // Hunger-Faktor je Stadt: normale Bosse / Stadt-Boss (auf eine typische Stärke bei Ankunft abgestimmt)
-const CITY_REG=[1,15,35,65,100,140,190,230,270,325,360,405],CITY_FB=[1,6,15,28,44,60,88,100,135,153,167,234];
+const CITY_REG=[1,15,35,65,100,140,230,370,430,490,540,590],CITY_FB=[1,6,15,28,44,60,105,160,215,230,250,300];
 function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*(i===B0.length-1?CITY_FB[S.city]:CITY_REG[S.city]))},i===B0.length-1?C().fb:{}));woodBg=null}
 const BOSS_T=30;
 const kCost=L=>2e5*5**L*TIER_SC**(5.5+L/2);
@@ -1020,7 +1020,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=25,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=26,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
