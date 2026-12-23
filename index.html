@@ -187,11 +187,11 @@ let B=B0;
 // Standorte: jede Stadt hat eigene Regeln, eigenen Look und einen eigenen Stadt-Boss (ersetzt den Shogun)
 const CITY=[
  {n:['Tokio','Tokyo'],r:['Keine Besonderheiten. Hier fing alles an.','Nothing special. This is where it all began.'],tap:1,gold:1,grp:[1,1,1],boss:1,off:1,rec:1,wood:['#8a5a34','#6b4426'],fb:{}},
- {n:['Osaka','Osaka'],r:['Küche der Nation: Tippen ×10, goldene Teller doppelt so oft. Bosse +25 % Hunger.','Nation’s kitchen: taps ×10, golden plates twice as often. Bosses +25% hunger.'],tap:10,gold:2,grp:[1,1,1],boss:1.25,off:1,rec:1,wood:['#8a4a3a','#5e2f24'],fb:{n:['Takoyaki-König','Takoyaki king'],kind:'sumo',col:'#c0632a',skin:'#f0c49a',q:['„Mehr! Mehr! Mehr!“','“More! More! More!”']}},
+ {n:['Osaka','Osaka'],r:['Küche der Nation: Tippen ×10, goldene Teller doppelt so oft.','Nation’s kitchen: taps ×10, golden plates twice as often.'],tap:10,gold:2,grp:[1,1,1],boss:1.25,off:1,rec:1,wood:['#8a4a3a','#5e2f24'],fb:{n:['Takoyaki-König','Takoyaki king'],kind:'sumo',col:'#c0632a',skin:'#f0c49a',q:['„Mehr! Mehr! Mehr!“','“More! More! More!”']}},
  {n:['Hokkaido','Hokkaido'],r:['Bester Fisch Japans: Förderband bis Filiale ×3, Lehrling bis Itamae ×0,5.','Japan’s best fish: conveyor to branch ×3, apprentice to itamae ×0.5.'],tap:1,gold:1,grp:[.5,3,1],boss:1.5,off:1,rec:1,wood:['#6f6a62','#4a4640'],fb:{n:['Krabbenfischer Gorō','Crab fisher Gorō'],kind:'critic',col:'#3a5a7a',skin:'#e8b892',q:['„Ich fange selbst. Zeig, was du kannst.“','“I catch my own. Show me what you’ve got.”']}},
  {n:['Okinawa','Okinawa'],r:['Insel-Tempo: Offline-Verdienst ×3, aber aktive Produktion ×0,7.','Island pace: offline earnings ×3, but active production ×0.7.'],tap:1,gold:1,grp:[.7,.7,.7],boss:2,off:3/.7,rec:1,wood:['#9a7a4a','#6e5530'],fb:{n:['Insel-Oma Tama','Island grandma Tama'],kind:'blogger',col:'#3a9a8a',skin:'#efc8a8',q:['„Iss, Kind, du bist zu dünn!“','“Eat, child, you’re too thin!”']}},
- {n:['Kyoto','Kyoto'],r:['Tradition: Rezepte kosten nur ein Zehntel. Bosse +200 % Hunger.','Tradition: recipes cost a tenth. Bosses +200% hunger.'],tap:1,gold:1,grp:[1,1,1],boss:3,off:1,rec:.1,wood:['#7a3a3a','#4e2222'],fb:{n:['Teemeisterin Sen','Tea master Sen'],kind:'inspector',col:'#4a6a3a',skin:'#f4d2b4',q:['„Harmonie. Respekt. Und viel Sushi.“','“Harmony. Respect. And lots of sushi.”']}},
- {n:['Hamburg','Hamburg'],r:['Fischbrötchen-Konkurrenz: Manufaktur und größer ×4, alles andere ×0,5. Bosse +300 % Hunger.','Fish sandwich rivals: factory and up ×4, everything else ×0.5. Bosses +300% hunger.'],tap:1,gold:1,grp:[.5,.5,4],boss:4,off:1,rec:1,wood:['#5a6470','#3a424c'],fb:{n:['Kapitän Hinnerk','Captain Hinnerk'],kind:'shogun',col:'#1f3a5a',skin:'#e8b892',q:['„Moin. Ich hab Kohldampf.“','“Ahoy. I’m starving.”']}},
+ {n:['Kyoto','Kyoto'],r:['Tradition: Rezepte kosten nur ein Zehntel.','Tradition: recipes cost a tenth.'],tap:1,gold:1,grp:[1,1,1],boss:3,off:1,rec:.1,wood:['#7a3a3a','#4e2222'],fb:{n:['Teemeisterin Sen','Tea master Sen'],kind:'inspector',col:'#4a6a3a',skin:'#f4d2b4',q:['„Harmonie. Respekt. Und viel Sushi.“','“Harmony. Respect. And lots of sushi.”']}},
+ {n:['Hamburg','Hamburg'],r:['Fischbrötchen-Konkurrenz: Manufaktur und größer ×4, alles andere ×0,5.','Fish sandwich rivals: factory and up ×4, everything else ×0.5.'],tap:1,gold:1,grp:[.5,.5,4],boss:4,off:1,rec:1,wood:['#5a6470','#3a424c'],fb:{n:['Kapitän Hinnerk','Captain Hinnerk'],kind:'shogun',col:'#1f3a5a',skin:'#e8b892',q:['„Moin. Ich hab Kohldampf.“','“Ahoy. I’m starving.”']}},
  {n:['New York','New York'],r:['Die Stadt schläft nie: goldene Teller 3× so oft, Förderband und größer ×1,5, Lehrling bis Itamae ×0,3.','The city never sleeps: golden plates 3× as often, conveyor and up ×1.5, apprentice to itamae ×0.3.'],tap:1,gold:3,grp:[.3,1.5,1.5],boss:5,off:1,rec:1,wood:['#4a4a52','#2c2c33'],fb:{n:['Wall-Street-Hai Logan','Wall Street shark Logan'],kind:'critic',col:'#1c2a44',skin:'#f1c9a5',q:['„Zeit ist Geld. Und ich hab Hunger.“','“Time is money. And I’m hungry.”']}},
  {n:['Paris','Paris'],r:['Haute Cuisine: Tippen ×20, aber Rezepte kosten ×10.','Haute cuisine: taps ×20, but recipes cost ×10.'],tap:20,gold:1,grp:[1,1,1],boss:6,off:1,rec:10,wood:['#8a7a6a','#5e5244'],fb:{n:['Madame Lefèvre','Madame Lefèvre'],kind:'inspector',col:'#5a2a4a',skin:'#f4d2b4',q:['„Oh là là … ist das alles?“','“Oh là là … is that all?”']}},
  {n:['São Paulo','São Paulo'],r:['Karneval: Ansturm dauert doppelt so lang, goldene Teller 1,5× so oft.','Carnival: rush lasts twice as long, golden plates 1.5× as often.'],tap:1,gold:1.5,grp:[1,1,1],boss:7,off:1,rec:1,rush:2,wood:['#7a5a2a','#4e3a1a'],fb:{n:['Samba-König Rei','Samba king Rei'],kind:'sumo',col:'#2a8a4a',skin:'#c89064',q:['„Tanzen macht hungrig!“','“Dancing makes me hungry!”']}},
@@ -202,8 +202,9 @@ const CITY=[
 const C=()=>CITY[S.city]||CITY[0];
 const cityOpen=i=>i===0||S.mastered.includes(i-1);
 const masterMult=()=>1+.25*S.mastered.length;
-const CITY_FB=[1,8,16,32,64,128,190,290,430,650,970,1450];
-function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*C().boss*(i===B0.length-1?CITY_FB[S.city]:2**S.city))},i===B0.length-1?C().fb:{}));woodBg=null}
+// Hunger-Faktor je Stadt: normale Bosse / Stadt-Boss (auf eine typische Stärke bei Ankunft abgestimmt)
+const CITY_REG=[1,15,35,65,100,140,180,230,290,360,450,560],CITY_FB=[1,6,15,28,44,60,75,95,115,140,175,215];
+function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*(i===B0.length-1?CITY_FB[S.city]:CITY_REG[S.city]))},i===B0.length-1?C().fb:{}));woodBg=null}
 const BOSS_T=30;
 const kCost=L=>2e5*5**L*TIER_SC**(5.5+L/2);
 // Messer-Obergrenze steigt mit jedem besiegten Boss, damit Bosse nicht durch Sparen trivial werden
@@ -874,7 +875,7 @@ function render(){
   const cg=mk('div');cg.style.cssText='display:flex;flex-direction:column;gap:6px;margin:6px 0 10px';
   CITY.forEach((ci,i)=>{const o=cityOpen(i),b=mk('button','row');b.style.padding='6px 10px';if(!o)b.classList.add('lock');if(S.next===i)b.style.borderColor='var(--red)';
    const sw=mk('div');sw.style.cssText=`width:28px;height:28px;border-radius:8px;flex:none;background:linear-gradient(${ci.wood[0]},${ci.wood[1]})`;b.appendChild(sw);
-   const t=mk('div','t');t.appendChild(textEl('b',tx(ci.n)+(S.mastered.includes(i)?' ✓':'')+(S.city===i?tx([' (jetzt hier)',' (you are here)']):'')));t.appendChild(textEl('span',o?tx(ci.r)+(i?tx([' Alle Bosse ×',' All bosses ×'])+fmt(ci.boss*2**i,1)+tx([' Hunger, Stadt-Boss ×',' hunger, city boss ×'])+fmt(ci.boss*CITY_FB[i],1)+'.':''):tx(['Freigeschaltet, wenn du ','Unlocks after mastering '])+tx(CITY[i-1].n)+tx([' meisterst (Stadt-Boss besiegen).',' (beat its city boss).'])));b.appendChild(t);
+   const t=mk('div','t');t.appendChild(textEl('b',tx(ci.n)+(S.mastered.includes(i)?' ✓':'')+(S.city===i?tx([' (jetzt hier)',' (you are here)']):'')));t.appendChild(textEl('span',o?tx(ci.r)+(i?tx([' Alle Bosse ×',' All bosses ×'])+fmt(CITY_REG[i],1)+tx([' Hunger, Stadt-Boss ×',' hunger, city boss ×'])+fmt(CITY_FB[i],1)+'.':''):tx(['Freigeschaltet, wenn du ','Unlocks after mastering '])+tx(CITY[i-1].n)+tx([' meisterst (Stadt-Boss besiegen).',' (beat its city boss).'])));b.appendChild(t);
    if(S.next===i){const c=textEl('div','✓');c.className='c';c.style.color='var(--red)';b.appendChild(c)}
    b.onclick=()=>{if(!o)return;S.next=i;save();render()};cg.appendChild(b)});
   box.appendChild(cg);
@@ -1019,7 +1020,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=21,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=22,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
