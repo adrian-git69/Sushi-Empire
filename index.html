@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Sushi Imperium</title>
 <meta name="claude:search" content="Sushi Imperium ist ein gemütliches Idle- und Clicker-Spiel: Man baut einen Sushi-Laden vom Imbissstand zur Weltmarke aus, stellt Personal ein, schaltet Rezepte frei und macht hungrige Boss-Gäste durch schnelles Tippen satt. Gezeichnet auf Canvas mit Holztresen und Sushi-Querschnitten, für Handy und Laptop.">
 <meta name="description" content="Sushi Imperium: ein gemütliches Idle-Spiel. Vom kleinen Imbissstand zur weltweiten Sushi-Marke.">
@@ -34,7 +34,13 @@ header{display:flex;align-items:center;gap:10px;padding:8px 12px 6px}
 .logo small{display:block}
 
 #sceneWrap{position:relative;margin:0 12px;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px #0003;min-height:0}
-#scene{display:block;width:100%;height:100%;touch-action:manipulation;cursor:pointer}
+#scene{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+*{touch-action:manipulation}
+#bossCv,#scene{touch-action:none}
+#rot{display:none;position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--ink);flex-direction:column;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:17px;text-align:center;padding:20px}
+#rot i{font-style:normal;font-size:44px;animation:rotHint 1.6s ease-in-out infinite}
+@keyframes rotHint{0%,30%{transform:rotate(90deg)}60%,100%{transform:rotate(0)}}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse){#rot{display:flex}}
 #rush{position:absolute;left:10px;top:10px;background:var(--gold);color:#2a1f19;font-weight:800;font-size:13px;border-radius:99px;padding:3px 10px;display:none;box-shadow:0 1px 3px #0005}
 
 #panel{display:flex;flex-direction:column;min-height:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
@@ -128,6 +134,7 @@ button.row:not(.no):not(:disabled):active{transform:scale(.985)}
 <div id="boss"><canvas id="bossCv"></canvas><div id="sbarB"></div></div>
 <div id="modal"><div class="box" id="mbox"></div></div>
 <div id="toast"></div>
+<div id="rot"><i>📱</i><div id="rotT">Bitte das Handy hochkant halten</div></div>
 <div id="boot"><div class="logo" style="font-size:22px"><i style="width:30px;height:30px"></i>Sushi Imperium</div><div class="spn"></div><div id="bootMsg">Lädt …</div><div id="bootVer"></div></div>
 
 <script>
@@ -1008,21 +1015,29 @@ let sleeping=false,sleepT=0;
 function wake(){if(!sleeping)return;sleeping=false;clearTimeout(sleepT);requestAnimationFrame(frame)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else catchUp(true)});
 addEventListener('pagehide',save);
-addEventListener('resize',()=>{resize();if(BF)bossResize();wake()});
+addEventListener('resize',()=>{resize();if(BF||MG)bossResize();wake()});
+// Kein Zoom (Doppeltippen, Zwei-Finger-Zoom, Strg+Mausrad) und Hochformat sperren, wo der Browser es erlaubt
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','0'].includes(e.key))e.preventDefault()});
+const lockPortrait=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(()=>{})}catch(e){}};
+lockPortrait();document.addEventListener('pointerdown',lockPortrait,{once:true});
 
 for(const k of ['yen','run','life'])if(!isFinite(S[k]))S[k]=0;
 if(!S.ing||typeof S.ing!=='object')S.ing={};if(!isFinite(S.zp))S.zp=0;
 S.own=P.map((_,i)=>S.own[i]||0);S.upg=P.map((_,i)=>S.upg[i]||0);S.boss=B0.map((_,i)=>S.boss[i]||0);
 if(!Array.isArray(S.mastered))S.mastered=[];if(S.boss[B0.length-1]&&!S.mastered.includes(S.city)){S.mastered.push(S.city);if(S.next===S.city&&S.city+1<CITY.length)S.next=S.city+1}applyCity();
 if(S.knife>kCap()){let r=0;while(S.knife>kCap()){S.knife--;r+=kCost(S.knife)}S.yen+=r;setTimeout(()=>toast(tx(['Messer über der neuen Grenze: ','Knife above new cap: '])+fmt(r)+tx([' ¥ erstattet',' ¥ refunded'])),1500)}
-applyTheme();document.documentElement.lang=S.lang;
+applyTheme();document.documentElement.lang=S.lang;$('rotT').textContent=tx(['Bitte das Handy hochkant halten','Please hold your phone upright']);
 for(const k of ['sauce','sCd','sOn'])if(!S[k]||typeof S[k]!=='object')S[k]={};if(!isFinite(S.drops))S.drops=0;
 resize();catchUp(true);checkAch();renderSauces();sCheckUnlock();render();requestAnimationFrame(frame);
 if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete rollCache[k]});
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=27,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=28,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
