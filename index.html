@@ -163,7 +163,7 @@ const P=[ // [de,en,Grundpreis,¥/s,de-Beschreibung,en-Beschreibung]
 const TIER_SC=1.25;P.forEach((p,i)=>{p[2]=+(p[2]*TIER_SC**i).toPrecision(2)});
 const STAGES=[['Imbissstand','Food stall'],['Imbissstand','Food stall'],['Kleiner Laden','Small shop'],['Sushi-Bar','Sushi bar'],['Kaiten-Restaurant','Kaiten restaurant'],['Beliebtes Restaurant','Popular restaurant'],['Moderne Küche','Modern kitchen'],['Zwei Filialen','Two branches'],['Manufaktur','Manufacturer'],['Kette','Chain'],['Marke','Brand'],['Weltmarke','Global brand'],['Akademie','Academy'],['Reederei','Shipping line'],['Kreuzfahrt','Cruise line'],['Imperium','Empire']];
 // Rezepte: [Name, Preis, Multiplikator, Optik]
-const R=[
+let R=[
  ['Kappa Maki',0,1,{o:'nori',f:[['cuc',0,0,1]],ing:['cuc']}],
  ['Tekka Maki',2e3,1.5,{o:'nori',f:[['tuna',0,0,1]],ing:['tuna']}],
  ['Sake Maki',6e4,1.5,{o:'nori',f:[['salmon',0,0,1]],ing:['salmon']}],
@@ -178,6 +178,24 @@ const R=[
  ['Kaiseki Roll',2.5e20,1.5,{o:'rice',gold:1,top:['#c9302c','#f2875a','#f7b58e','#a9cf5f'],dots:[['uni',8],['ikura',10]],f:[['crab',-.12,-.1,.65],['cream',.14,-.1,.6],['tamago',-.12,.14,.6],['cuc',.14,.14,.55]],ing:['tuna','salmon','ebi','avo','uni','ikura','crab','cream','tamago','cuc']}],
 ];
 R.forEach((r,i)=>{r[1]=+(r[1]*TIER_SC**(i*1.3)).toPrecision(2)});
+const R_EARTH=R;
+// Planeten-Rollen: neue Kombinationen der 10 Zutaten. Bild wird aus der Zutatenliste gebaut.
+const TOPC={tuna:'#c9302c',salmon:'#f2875a',ebi:'#f7b58e',avo:'#a9cf5f',crab:'#f3efe6',tamago:'#f6d55c',cuc:'#8fbf4a',cream:'#fbf8f1'};
+const POS=[[0,0,1],[-.12,-.06,.8],[.14,-.06,.75],[0,.16,.7],[-.14,.12,.62],[.15,.13,.6]];
+function mkRoll(name,ing,o){const st=ing.length<=1?{o:'nori',f:[[ing[0],0,0,1]]}:{o:'rice',ses:o.ses};
+ if(ing.length>1){const inner=ing.slice(0,Math.min(4,ing.length>5?3:4)),outer=ing.slice(inner.length);
+  st.f=inner.map((k,i)=>[k,...POS[(inner.length===1?0:1)+i]]);
+  const top=outer.filter(k=>TOPC[k]).map(k=>TOPC[k]);if(top.length)st.top=top;
+  const dots=outer.filter(k=>k==='uni'||k==='ikura').map(k=>[k,k==='uni'?8:12]);if(dots.length)st.dots=dots;
+  if(!top.length&&dots.length)st.top=['#2a2a3a'];}
+ if(o.gold)st.gold=1;st.ing=ing;return[name,0,1.6,st]}
+const PLAN_R=[
+ [['Mars Maki',['tuna']],['Roter-Staub Roll',['tuna','cuc'],{ses:'#c9302c'}],['Krater Roll',['salmon','avo','tamago']],['Rover Roll',['crab','cream','ebi']],['Vulkan Roll',['avo','cream','tuna','ikura']],['Olympus Roll',['ebi','tamago','cuc','crab','uni']],['Polkappen Roll',['crab','cream','cuc','tuna','salmon','ikura']],['Mars-Imperium Roll',['crab','cream','cuc','tamago','tuna','salmon','ebi','avo','uni','ikura'],{gold:1}]],
+ [['Eis Maki',['cuc']],['Gletscher Roll',['salmon','cream'],{ses:'#e8eef4'}],['Tiefsee Roll',['ebi','avo','cuc']],['Krill Roll',['crab','tamago','ikura']],['Polarlicht Roll',['cream','avo','tuna','salmon']],['Eisbrecher Roll',['ebi','cuc','tamago','crab','uni']],['Leviathan Roll',['cream','avo','tuna','salmon','uni','ikura']],['Europa-Imperium Roll',['crab','cream','cuc','tamago','tuna','salmon','ebi','avo','uni','ikura'],{gold:1}]],
+ [['Ring Maki',['tamago']],['Titan Roll',['tuna','avo'],{ses:'#e0c080'}],['Hexagon Roll',['crab','cuc','ebi']],['Cassini Roll',['salmon','cream','ikura']],['Ringstaub Roll',['tamago','cuc','avo','uni']],['Mond-Reigen Roll',['crab','cream','tuna','salmon','ebi']],['Kronos Roll',['tamago','avo','tuna','salmon','uni','ikura']],['Saturn-Imperium Roll',['crab','cream','cuc','tamago','tuna','salmon','ebi','avo','uni','ikura'],{gold:1}]],
+];
+const R_POS=[0,2,3,5,6,8,10,11];
+const R_SPACE=PLAN_R.map((list,pl)=>list.map(([n,ing,o],j)=>{const r=mkRoll(n,ing,o||{});r[1]=j?+(R_EARTH[R_POS[j]][1]*10**pl).toPrecision(2):0;if(!j)r[2]=1;return r}));
 const UT=[10,25,50,100,150,200],UC=[10,100,2e3,1e5,1e7,1e9];
 const UN=[['Bessere Technik','Better technique'],['Schärfere Messer','Sharper knives'],['Teamwork','Teamwork'],['Meisterkurs','Master class'],['Legendär','Legendary'],['Mythisch','Mythical']];
 const B0=[ // Bosse
@@ -206,13 +224,42 @@ const CITY=[
  {n:['Dubai','Dubai'],r:['Luxus pur: Manufaktur und größer ×10, alles andere ×0,1.','Pure luxury: factory and up ×10, everything else ×0.1.'],tap:1,gold:1,grp:[.1,.1,10],boss:8,off:1,rec:1,wood:['#b08a4a','#7a5e2e'],fb:{n:['Scheich Al-Dahab','Sheikh Al-Dahab'],kind:'shogun',col:'#e8e2d0',skin:'#d9a878',q:['„Nur Gold ist gut genug.“','“Only gold is good enough.”']}},
  {n:['Sydney','Sydney'],r:['Andere Seite der Welt: offline ×4, aktive Produktion ×0,5.','Other side of the world: offline ×4, active production ×0.5.'],tap:1,gold:1,grp:[.5,.5,.5],boss:10,off:8,rec:1,wood:['#5a8a9a','#3a5e6a'],fb:{n:['Hai-Surfer Bruce','Shark surfer Bruce'],kind:'blogger',col:'#2a6aa0',skin:'#e8b892',q:['„G’day! Haste was für mich?“','“G’day! Got something for me?”']}},
  {n:['Mond-Basis','Moon base'],r:['Schwerelos: alles ×2, Tippen ×5. Hier wartet der Drache.','Zero gravity: everything ×2, taps ×5. The dragon waits here.'],tap:5,gold:1,grp:[2,2,2],boss:15,off:1,rec:1,wood:['#5a5a6a','#33333f'],fb:{n:['Ryūjin, zurückgekehrt','Ryūjin, returned'],kind:'shogun',col:'#3a2a6a',skin:'#8fbf6a',q:['„Auch hier oben habe ich Hunger.“','“Even up here I am hungry.”']}},
+ {n:['Mars','Mars'],space:1,r:['Rote Welt mit wenig Schwerkraft: Tippen ×3. Im All ist dein Lager begrenzt.','Red world, low gravity: taps ×3. In space your storage is limited.'],tap:3,gold:1,grp:[1,1,1],boss:1,off:1,rec:1,wood:['#8a3a22','#5e2414']},
+ {n:['Europa','Europa'],space:1,r:['Ozean unter dem Eis: Offline-Verdienst ×2.','Ocean under the ice: offline earnings ×2.'],tap:1,gold:1,grp:[1,1,1],boss:1,off:2,rec:1,wood:['#5a7a9a','#3a5068']},
+ {n:['Saturn-Ringe','Saturn’s rings'],space:1,r:['Ein Förderband um den ganzen Planeten: Förderband bis Filiale ×3.','A conveyor around the whole planet: conveyor to branch ×3.'],tap:1,gold:1,grp:[1,3,1],boss:1,off:1,rec:1,wood:['#9a8a5a','#6a5e3a']},
 ];
+// Bosse im All: 5 pro Planet. Ziel = angezeigte Würfe bei vollem Messer (1-3 ohne Sauce, 4 mit einer, Planeten-Boss mit zwei)
+const SPACE_T=[3000,3100,3200,3700,4500];
+const SPACE_B=[
+ [{n:['Rover-Pilotin Ares','Rover pilot Ares'],kind:'blogger',col:'#c0632a',skin:'#f1c9a5',q:['„Ich bin 300 Tage gefahren. HUNGER!“','“I drove for 300 days. HUNGRY!”']},
+  {n:['Staubsturm-Sammler','Dust storm collector'],kind:'sumo',col:'#8a3a22',skin:'#e8b892',q:['„Staub schmeckt nach nichts.“','“Dust tastes of nothing.”']},
+  {n:['Kolonie-Kommandant Vega','Colony commander Vega'],kind:'critic',col:'#2a3a5a',skin:'#efc8a8',q:['„Die ganze Kolonie wartet.“','“The whole colony is waiting.”']},
+  {n:['Kraterkönig','Crater king'],kind:'shogun',col:'#6a2414',skin:'#d9a878',q:['„Dieser Krater gehört mir.“','“This crater is mine.”']},
+  {n:['Olympus-Titan','Olympus titan'],kind:'sumo',col:'#a8381e',skin:'#c87a5a',q:['„Ich wohne auf dem höchsten Berg. Und ich esse viel.“','“I live on the highest mountain. And I eat a lot.”']}],
+ [{n:['Eistaucher Kai','Ice diver Kai'],kind:'critic',col:'#3a6a9a',skin:'#f1c9a5',q:['„Da unten ist es kalt und leer.“','“It is cold and empty down there.”']},
+  {n:['Krakenwirtin','Kraken landlady'],kind:'blogger',col:'#6a3a8a',skin:'#e8c0d0',q:['„Acht Arme, acht Teller!“','“Eight arms, eight plates!”']},
+  {n:['Gletscher-Mönch','Glacier monk'],kind:'inspector',col:'#e8eef4',skin:'#efc8a8',q:['„Geduld. Und Sushi.“','“Patience. And sushi.”']},
+  {n:['Tiefsee-Leuchtfisch','Deep-sea lanternfish'],kind:'sumo',col:'#1a3a5a',skin:'#9ad0e0',q:['„Ich leuchte nur, wenn ich satt bin.“','“I only glow when I am full.”']},
+  {n:['Europa-Leviathan','Europa leviathan'],kind:'shogun',col:'#0e2a44',skin:'#7ab0c8',q:['„Der ganze Ozean ist hungrig.“','“The whole ocean is hungry.”']}],
+ [{n:['Ringläufer Juno','Ring runner Juno'],kind:'blogger',col:'#c9a26a',skin:'#f4d2b4',q:['„Einmal um den Ring, dann essen!“','“Once around the ring, then eat!”']},
+  {n:['Titan-Händlerin','Titan trader'],kind:'inspector',col:'#7a5a2a',skin:'#efc8a8',q:['„Ich handle nur mit dem Besten.“','“I only trade in the best.”']},
+  {n:['Mond-Zwillinge','Moon twins'],kind:'sumo',col:'#5a5a7a',skin:'#e8b892',q:['„Zwei Mägen, doppelter Hunger!“','“Two stomachs, double hunger!”']},
+  {n:['Ringwächter','Ring guardian'],kind:'critic',col:'#3a3a4a',skin:'#d9a878',q:['„Niemand passiert hungrig.“','“No one passes hungry.”']},
+  {n:['Kronos der Ringhüter','Kronos the ring keeper'],kind:'shogun',col:'#4a3a1a',skin:'#e0c080',q:['„Ich habe Jahrtausende gewartet.“','“I have waited for millennia.”']}],
+];
+const isSpace=()=>!!C().space;
+const spaceOpen=()=>S.mastered.includes(11);
 const C=()=>CITY[S.city]||CITY[0];
 const cityOpen=i=>i===0||S.mastered.includes(i-1);
 const masterMult=()=>1+.25*S.mastered.length;
 // Hunger-Faktor je Stadt: normale Bosse / Stadt-Boss (auf eine typische Stärke bei Ankunft abgestimmt)
-const CITY_REG=[1,15,35,65,100,140,54,62,72,82,92,106],CITY_FB=[1,6,15,28,44,60,30,34.5,39,43,48,59];
-function applyCity(){B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*(i===B0.length-1?CITY_FB[S.city]:CITY_REG[S.city]))},i===B0.length-1?C().fb:{}));woodBg=null}
+const CITY_REG=[1,15,35,65,100,140,54,62,72,82,92,106,1,1,1],CITY_FB=[1,6,15,28,44,60,30,34.5,39,43,48,59,1,1,1];
+function applyCity(){
+ if(isSpace()){const pl=S.city-12,m=1.1**pl;
+  B=SPACE_B[pl].map((x,k)=>Object.assign({},x,{gate:7+2*k,hp:Math.round(SPACE_T[k]*m*1.5*1.6**(3+2*k)*5000**.15)}));
+  R=R_SPACE[pl];}
+ else{B=B0.map((x,i)=>Object.assign({},x,{hp:Math.round(x.hp*(i===B0.length-1?CITY_FB[S.city]:CITY_REG[S.city]))},i===B0.length-1?C().fb:{}));R=R_EARTH}
+ REC_ING=R.map(r=>r[3].ing);for(const k in rollCache)delete rollCache[k];woodBg=null}
 const BOSS_T=30;
 const kCost=L=>2e5*5**L*TIER_SC**(5.5+L/2);
 // Messer-Obergrenze steigt mit jedem besiegten Boss, damit Bosse nicht durch Sparen trivial werden
@@ -271,7 +318,9 @@ const CE=1.25;
 const permM=()=>starMult()*achMult()*(1+.15*hL(11))*masterMult();
 const permP=i=>permM()*(i<4?1+hL(6):i<8?1+.5*hL(7):1+.25*hL(8));
 const cs=i=>permP(i)**(CE*(1-i/(P.length-1)));
-const pBase=i=>P[i][2]*cs(i);
+const pBase=i=>P[i][2]*cs(i)*(isSpace()?10**(S.city-12):1);
+// Im All kostet die erste Einheit einer neuen Stufe mehr, als ins Lager passt: dafür braucht man Soja oder einen Ansturm
+const EDGE=3;
 const recCost=()=>R[S.rec][1]*C().rec*permM()**(CE*(1-S.rec/(R.length-1)));
 const groupMult=i=>i<4?(1+hL(6))*C().grp[0]:i<8?(1+.5*hL(7))*C().grp[1]:(1+.25*hL(8))*C().grp[2];
 const OFF_MAX_BASE=12*3600;const offCap=()=>OFF_MAX_BASE+hL(2)*3600;
@@ -290,8 +339,9 @@ const ING={
  uni:{n:['Uni','Uni'],c:'#e9a23b',e:['Produktion +40 %','Production +40%'],v:.4},
  ikura:{n:['Ikura','Ikura'],c:'#e0471f',e:['Produktion +40 %','Production +40%'],v:.4},
 };
-const ING_MAX=25;
-const REC_ING=R.map(r=>r[3].ing);
+const ingMax=()=>spaceOpen()?37:25;
+const heirMax=i=>Math.round(HEIR[i][6]*(spaceOpen()&&i!==4?1.5:1));
+let REC_ING=R.map(r=>r[3].ing);
 const iL=k=>S.ing[k]||0;
 const inRoll=k=>REC_ING[S.rec-1].includes(k);
 const act=k=>inRoll(k)?iL(k):0;
@@ -380,7 +430,7 @@ const fT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);
 let rushUntil=0,rushX=7;
 const recMult=()=>{let m=1;for(let i=0;i<S.rec;i++)m*=R[i][2];return m};
 const bossMult=()=>1.4**S.boss.reduce((a,b)=>a+b,0);
-const starMult=()=>1+.1*S.stars;
+const starMult=()=>1+.1*S.stars*(isSpace()?.5:1);
 const achMult=()=>1+.02*S.ach.length;
 const rush=()=>performance.now()<rushUntil?rushX:1;
 const mult=()=>(sOn('soja')?3+.5*(sL('soja')-1):1)*recMult()*bossMult()*starMult()*achMult()*(1+.15*hL(11))*masterMult()*(1+.2*act('salmon'))*(1+.4*act('uni'))*(1+.4*act('ikura'));
@@ -390,19 +440,29 @@ const permK=()=>(1+.03*S.stars)*(1+.25*hL(0))*(1+.15*act('tuna'));
 const knifePow=()=>1.6**S.knife*permK();
 // Bosse wachsen mit den dauerhaften Wurf-Boni mit (Wurzel), damit sie nach Neustarts nicht in Sekunden fallen
 // Weltstädte: Bosse wachsen stärker mit der dauerhaften Wurfstärke mit, damit sie trotz voller Erbstücke fordernd bleiben
-const bossExp=c=>c>=6?.8:.5;
+const bossExp=c=>c>=12?.85:c>=6?.8:.5;
 const bossHP=b=>Math.round(B[b].hp*permK()**bossExp(S.city));
 const tapVal=()=>(1+yps()*.03)*(1+.25*S.knife)*(1+.5*hL(3))*C().tap*(1+.5*act('cuc'));
 const gated=i=>{const b=B.findIndex(x=>x.gate===i);return b>=0&&!S.boss[b]?b:-1};
 const GROW=1.16;
-const pCost=(i,n=1)=>{const r=GROW,c=pBase(i)*r**S.own[i];return c*(r**n-1)/(r-1)};
-function maxBuy(i){const r=GROW,c=pBase(i)*r**S.own[i];return Math.max(0,Math.floor(Math.log(S.yen*(r-1)/c+1)/Math.log(r)))}
+const spUnit=(i,k)=>{const c=pBase(i)*GROW**k;if(k>0)return c;const b=baseCap(),y=ypsB();return Math.min(Math.max(EDGE*c,b+90*y),b+150*y)};
+const pCost=(i,n=1)=>{const r=GROW,c=pBase(i)*r**S.own[i];if(isSpace()){let t=0;for(let k=0;k<n;k++)t+=spUnit(i,S.own[i]+k);return t}return c*(r**n-1)/(r-1)};
+function maxBuy(i){const r=GROW,c=pBase(i)*r**S.own[i];if(isSpace()){let t=0,n=0;while(n<1000){const u=spUnit(i,S.own[i]+n);if(t+u>S.yen)break;t+=u;n++}return n}const y=S.yen;if(y<c)return 0;return Math.max(0,Math.floor(Math.log(y*(r-1)/c+1)/Math.log(r)))}
 const pVis=i=>i===0||S.own[i]>0||S.own[i-1]>0||S.run>=pBase(i)*.3;
 const bossOpen=b=>S.run>=.4*pBase(B[b].gate)&&(b===0||S.boss[b-1]);
 // Sterne pro Laden: wächst mit den Stellen des Verdiensts, nicht linear (verhindert das Hochschaukeln)
 const starsFor=run=>Math.floor(.4*Math.max(0,Math.log10(Math.max(1,run))-10)**2);
 const starGain=()=>starsFor(S.run);
-function earn(v){S.yen+=v;S.run+=v;S.life+=v}
+// Im All passt nur ~90 Sekunden Produktion ins Lager. Teure Schritte brauchen Saucen oder einen Ansturm.
+// Im All: Lager fasst ~90 s Produktion. Soja (×3) oder Ansturm vergrößern es entsprechend.
+const sojaF=()=>sOn('soja')?3+.5*(sL('soja')-1):1;
+const ypsB=()=>yps(false)/sojaF();
+// Lager: mind. 90 s Produktion, aber immer groß genug für die nächste Einheit jeder Stufe, die man hat, das nächste Rezept und das nächste Messer
+const baseCap=()=>{let c=Math.max(1e3,90*ypsB());for(let i=0;i<P.length;i++)if(S.own[i]>0)c=Math.max(c,1.2*pBase(i)*GROW**S.own[i]);if(S.rec<R.length)c=Math.max(c,1.2*recCost());c=Math.max(c,1.2*kCost(S.knife));return c};
+const storeCap=()=>isSpace()?baseCap()*sojaF()*rush():Infinity;
+// Neue Stufen kosten im All mehr, als ins Lager passt (Lager + 90 bis 150 s Produktion): erreichbar mit Soja oder Ansturm.
+
+function earn(v){if(isSpace()){const room=Math.max(0,storeCap()-S.yen);v=Math.min(v,room)}S.yen+=v;S.run+=v;S.life+=v}
 
 /* ================= Zeichnen: Sushi ================= */
 function rng(seed){let s=seed>>>0||1;return()=>(s=(s*1664525+1013904223)>>>0)/4294967296}
@@ -846,7 +906,7 @@ function render(){
     const c=textEl('div',!lv?'🔒':mx?'Max':sCost(lv)+tx([' Tropfen',' drops']));c.className='c';b.appendChild(c);
     b.onclick=()=>{if(!lv||mx||(S.drops||0)<sCost(lv))return;S.drops-=sCost(lv);S.sauce[x.k]=lv+1;save();render()};
     L.appendChild(b);rows.push({el:b,sc:!lv||mx?Infinity:sCost(lv)})}}
-  for(const k of Object.keys(ING)){const I=ING[k],lv=iL(k),on=inRoll(k),mx=lv>=ING_MAX;
+  for(const k of Object.keys(ING)){const I=ING[k],lv=iL(k),on=inRoll(k),mx=lv>=ingMax();
    const b=mk('button','row');const dot=mk('div');dot.style.cssText=`width:44px;height:44px;border-radius:50%;flex:none;background:${I.c};box-shadow:inset 0 0 0 5px #ffffff55`;b.appendChild(dot);
    const t=mk('div','t');t.appendChild(textEl('b',tx(I.n)+' · Lv '+lv));t.appendChild(textEl('span',tx(I.e)+tx([' je Stufe',' per level'])));
    const pl=textEl('span',on?tx(['✓ aktiv in dieser Rolle','✓ active in this roll']):tx(['nicht in der aktuellen Rolle','not in the current roll']));pl.className='pill';if(on)pl.style.cssText='background:var(--ok);color:var(--bg);display:inline-block';t.appendChild(pl);b.appendChild(t);
@@ -933,7 +993,7 @@ function heirUI(L){
  const fr=textEl('b','★ '+starsFree()+' '+tx(['verfügbar','available']));fr.style.fontSize='16px';top.appendChild(fr);
  if(heirOwned()<HEIR.length){const d=mk('button','btn');d.textContent=tx(['Erbstück ziehen','Draw heirloom'])+' · ★ '+drawCost();d.disabled=starsFree()<drawCost();d.onclick=drawHeir;top.appendChild(d)}
  box.appendChild(top);L.appendChild(box);
- HEIR.forEach((h,i)=>{if(!(i in S.heir))return;const lv=hL(i),mx=lv>=h[6];
+ HEIR.forEach((h,i)=>{if(!(i in S.heir))return;const lv=hL(i),mx=lv>=heirMax(i);
   const b=mk('button','row');b.appendChild(heirBadge(i,44));
   const t=mk('div','t');t.appendChild(textEl('b',tx([h[2],h[3]])+' · Lv '+lv));t.appendChild(textEl('span',tx([h[4],h[5]])+tx([' je Stufe',' per level'])+heirNow(i)));b.appendChild(t);
   const c=textEl('div',mx?'Max':'★ '+upCost(lv));c.className='c';b.appendChild(c);
@@ -953,25 +1013,25 @@ function drawHeir(){
 function knifeIcon(cv){const c=cv.getContext('2d');c.save();c.scale(2,2);c.translate(22,22);c.rotate(-.7);c.fillStyle='#cfd6da';c.beginPath();c.moveTo(-16,-3);c.lineTo(10,-3);c.lineTo(10,4);c.quadraticCurveTo(-6,4,-16,-3);c.fill();c.fillStyle='#8a5a34';rr(c,10,-3.5,12,7,2);c.fill();c.fillStyle='#fff9';c.fillRect(-10,-2,16,1.2);c.restore()}
 function prestige(){
  const g=starGain();if(g<1)return;const keep={sauce:S.sauce,sCd:S.sCd,sOn:S.sOn,drops:S.drops,life:S.life,stars:S.stars+g,spent:S.spent,heir:S.heir,ing:S.ing,zp:S.zp,zpAll:S.zpAll,city:cityOpen(S.next)?S.next:0,next:S.next,mastered:S.mastered,pres:S.pres+1,ach:S.ach,taps:S.taps,gold:S.gold,offMax:S.offMax,bossTry:S.bossTry,t0:S.t0,lang:S.lang,theme:S.theme,bulk:S.bulk};
- S=Object.assign(fresh(),keep);applyCity();sCheckUnlock();if(hL(10))S.yen=100*10**hL(10)*cs(0);checkAch();save();tab='shop';render();
- modal(tx(['Neuer Laden in ','New shop in '])+tx(C().n)+'!','★ +'+g,tx(['Dein neuer Imbissstand startet mit ','Your new stall starts with '])+S.stars+tx([' Michelin-Sternen. Gib sie für Erbstücke aus!',' Michelin stars. Spend them on heirlooms!']));
+ S=Object.assign(fresh(),keep);applyCity();sCheckUnlock();if(hL(10))S.yen=Math.min(100*10**hL(10)*cs(0),storeCap());checkAch();save();tab='shop';render();
+ modal(tx(C().space?['Neuer Laden auf ','New shop on ']:['Neuer Laden in ','New shop in '])+tx(C().n)+'!','★ +'+g,tx(['Dein neuer Imbissstand startet mit ','Your new stall starts with '])+S.stars+tx([' Michelin-Sternen. Gib sie für Erbstücke aus!',' Michelin stars. Spend them on heirlooms!']));
 }
 const setT=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 const elc={};const E=id=>elc[id]||(elc[id]=$(id));
 function refresh(){
  refreshSauces();
  setT(E('yen'),fmt(S.yen)+' ¥');
- setT(E('yps'),fmt(yps(),1)+' ¥/s'+(S.stars?' · ★ '+S.stars:''));
+ setT(E('yps'),fmt(yps(),1)+' ¥/s'+(isSpace()?' · '+tx(['Lager ','Storage '])+fmt(storeCap())+(S.yen>=storeCap()*.995?' ✋':''):'')+(S.stars?' · ★ '+S.stars:''));
  let st=0;S.own.forEach((n,i)=>{if(n)st=i});setT(E('stage'),tx(STAGES[Math.min(st,STAGES.length-1)])+' · '+tx(C().n));
  const r=rush()>1,re=E('rush');if(re.style.display!==(r?'block':'none'))re.style.display=r?'block':'none';if(r)re.textContent=tx(['Ansturm ×','Rush ×'])+rushX+' · '+Math.ceil((rushUntil-performance.now())/1000)+' s';
  const UL=upgList();
- for(const t of E('tabs').children)t.classList.toggle('alert',t.dataset.id==='boss'&&B.some((_,b)=>!S.boss[b]&&bossOpen(b))||t.dataset.id==='pres'&&(starGain()>=1&&S.pres===0||tab!=='pres'&&starsFree()>0&&(heirOwned()<HEIR.length&&starsFree()>=drawCost()||Object.keys(S.heir).some(i=>hL(i)<HEIR[i][6]&&starsFree()>=upCost(hL(i)))))||t.dataset.id==='ing'&&tab!=='ing'&&Object.keys(ING).some(k=>inRoll(k)&&iL(k)<ING_MAX&&S.zp>=ingCost(iL(k)))||t.dataset.id==='upg'&&tab!=='upg'&&UL.some(u=>S.yen>=u.cost));
+ for(const t of E('tabs').children)t.classList.toggle('alert',t.dataset.id==='boss'&&B.some((_,b)=>!S.boss[b]&&bossOpen(b))||t.dataset.id==='pres'&&(starGain()>=1&&S.pres===0||tab!=='pres'&&starsFree()>0&&(heirOwned()<HEIR.length&&starsFree()>=drawCost()||Object.keys(S.heir).some(i=>hL(i)<heirMax(i)&&starsFree()>=upCost(hL(i)))))||t.dataset.id==='ing'&&tab!=='ing'&&Object.keys(ING).some(k=>inRoll(k)&&iL(k)<ingMax()&&S.zp>=ingCost(iL(k)))||t.dataset.id==='upg'&&tab!=='upg'&&UL.some(u=>S.yen>=u.cost));
  if(tab==='shop'){
   for(const r of rows){
    const i=r.i;setT(r.n,String(S.own[i]));
    if(r.g>=0){setT(r.d,'🔒 '+tx(['Boss: ','Boss: '])+tx(B[r.g].n));setT(r.c,'');continue}
    const n=S.bulk==='max'?Math.max(1,maxBuy(i)):S.bulk,c=pCost(i,n);
-   setT(r.d,(S.own[i]?'+'+fmt(unitRate(i)*S.own[i],1)+' ¥/s · ':'')+tx(['je ','each '])+fmt(unitRate(i),1)+' ¥/s');
+   setT(r.d,(S.own[i]?'+'+fmt(unitRate(i)*S.own[i],1)+' ¥/s · ':'')+tx(['je ','each '])+fmt(unitRate(i),1)+' ¥/s'+(isSpace()&&!S.own[i]&&c>storeCap()?tx([' · 📦 passt nicht ins Lager: Soja oder Ansturm!',' · 📦 too big for storage: use soy or a rush!']):''));
    setT(r.c,(n>1?n+'× ':'')+fmt(c)+' ¥');r.el.classList.toggle('no',S.yen<c);
   }
   if(P.filter((_,i)=>pVis(i)).length!==rows.length)render();
@@ -1039,7 +1099,7 @@ if(document.fonts)document.fonts.ready.then(()=>{for(const k in rollCache)delete
 window.__S=()=>S;
 </script>
 <script>/* Startbildschirm: erst nach Updates suchen, dann starten (wie in Sushi Studio) */
-(function(){var APP_VER=29,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
+(function(){var APP_VER=30,b=document.getElementById('boot'),m=document.getElementById('bootMsg'),en=document.documentElement.lang==='en',T=function(d,e){return en?e:d},msg=function(x){if(m)m.textContent=x},ended=false;
  var v=document.getElementById('bootVer');if(v)v.textContent='Version '+APP_VER;
  function fin(){if(ended)return;ended=true;try{sessionStorage.removeItem('swReload')}catch(e){}if(b){b.classList.add('off');setTimeout(function(){b.remove()},400)}}
  var pwa=false;try{pwa='serviceWorker' in navigator&&location.protocol==='https:'&&!/claude\.ai|claudeusercontent/.test(location.host)}catch(e){}
